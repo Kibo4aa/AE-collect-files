@@ -1,5 +1,12 @@
 Collect Files for After Effects **without opening After Effects**: the footage, fonts and plugin files a project actually uses are gathered into one folder.
 
+### What's new in 1.5.0
+
+- **(Footage) follows your Project panel.** Collected footage goes into the same folders you made in the After Effects Project panel, like After Effects' own Collect Files. Footage that is not in a folder goes straight into `(Footage)`, and each image sequence gets its own folder named after the item.
+- Two different files with the same name in one folder are both kept: the second one is saved as `name (2).ext`, and the report says so.
+- **Fixed:** two image sequences from the same folder on disk were treated as one, so the second sequence was not copied.
+- The After Effects script (`jsx\CollectFilesPlus.jsx`) uses the same folder layout.
+
 ### What's new in 1.4.0
 
 - **Report files can be turned off.** New option **Report files** under **Options**, on by default. Untick it to collect without `<project>_report.txt`, the effect list (`.csv`) and the batch summary, so the output folder holds only the project and the collected files. The choice is remembered.

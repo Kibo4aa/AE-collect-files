@@ -139,9 +139,24 @@ class FootageEntry:
     exists: bool
     size: int
     extras: List[Path] = field(default_factory=list)
+    bin_path: Tuple[str, ...] = ()  # folder item ini di panel Project (letaknya di (Footage))
+    item_name: str = ""             # nama item di panel Project (nama folder image sequence)
     dest: Optional[Path] = None
     copied: Optional[bool] = None
     error: str = ""
+
+    @property
+    def primary(self) -> Optional[FootageRef]:
+        """Item yang menentukan letak file di (Footage): sumber utama dulu, baru proxy."""
+        for r in self.refs:
+            if r.role == "main":
+                return r
+        return self.refs[0] if self.refs else None
+
+    @property
+    def renamed(self) -> bool:
+        """Disimpan dengan nama lain karena nama itu sudah dipakai file lain di folder yang sama."""
+        return self.dest is not None and not self.is_sequence and self.dest.name != self.src.name
 
     @property
     def names(self) -> List[str]:
@@ -198,9 +213,9 @@ def _tick(progress: Optional[ProgressFn], msg: str, cancel: Optional[threading.E
         progress(msg)
 
 
-def copy_file(src: Path, dest_dir: Path, rename_if_different: bool = False) -> Path:
+def copy_file(src: Path, dest_dir: Path, rename_if_different: bool = False, name: Optional[str] = None) -> Path:
     dest_dir.mkdir(parents=True, exist_ok=True)
-    target = dest_dir / src.name
+    target = dest_dir / (name or src.name)
     size = src.stat().st_size
     if target.exists() and target.stat().st_size == size:
         return target
@@ -269,6 +284,74 @@ def unique_dir(base: Path) -> Path:
         if not cand.exists() or not any(cand.iterdir()):
             return cand
         n += 1
+
+
+_WIN_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {"COM%d" % i for i in range(1, 10)} | {"LPT%d" % i for i in range(1, 10)}
+
+
+def safe_name(name: str) -> str:
+    """Nama folder dari nama di panel Project yang aman di Windows dan Mac
+    (karakter terlarang jadi _, tanpa titik/spasi di akhir, bukan nama khusus Windows)."""
+    s = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", str(name)).strip()
+    s = s[:120].rstrip(". ") or "_"
+    if s.split(".")[0].upper() in _WIN_RESERVED:
+        s = "_" + s
+    return s
+
+
+def sequence_key(first_frame: Path) -> str:
+    """Kunci satu image sequence: folder + pola nama frame (nama_####.ext), jadi dua sequence
+    di folder yang sama tetap terpisah."""
+    m = re.match(r"^(.*?)(\d+)(\.[^.]+)$", first_frame.name)
+    pattern = (m.group(1) + "#" + m.group(3).lower()) if m else first_frame.name
+    return os.path.normcase(str(first_frame.parent / pattern))
+
+
+class FootageLayout:
+    """Susunan folder (Footage): mengikuti folder di panel Project, seperti
+    File > Dependencies > Collect Files di After Effects. Folder panel Project yang namanya
+    sama dipakai bersama; file dengan nama yang sudah dipakai diberi akhiran " (2)".
+    Nama dibandingkan tanpa beda huruf besar/kecil (seperti Windows)."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        # folder -> {nama huruf kecil: (jenis "bin" / "own" / "file", nama asli)}
+        self._used: Dict[str, Dict[str, Tuple[str, str]]] = {}
+
+    def _names(self, folder: Path) -> Dict[str, Tuple[str, str]]:
+        return self._used.setdefault(str(folder).lower(), {})
+
+    @staticmethod
+    def _numbered(base: str, taken, ext: str = "") -> str:
+        cand, n = base + ext, 2
+        while taken(cand):
+            cand, n = "%s (%d)%s" % (base, n, ext), n + 1
+        return cand
+
+    def bin_dir(self, parts: Sequence[str]) -> Path:
+        """Folder untuk satu folder di panel Project (bin). Folder dengan nama sama dipakai
+        bersama (dengan huruf besar/kecil dari yang pertama)."""
+        folder = self.root
+        for part in parts:
+            names = self._names(folder)
+            name = self._numbered(safe_name(part), lambda c: names.get(c.lower(), ("bin",))[0] != "bin")
+            names.setdefault(name.lower(), ("bin", name))
+            folder = folder / names[name.lower()][1]
+        return folder
+
+    def own_dir(self, parent: Path, name: str) -> Path:
+        """Folder baru khusus satu footage (image sequence, model 3D + file pendukungnya)."""
+        names = self._names(parent)
+        cand = self._numbered(safe_name(name), lambda c: c.lower() in names)
+        names[cand.lower()] = ("own", cand)
+        return parent / cand
+
+    def file_name(self, folder: Path, name: str) -> str:
+        names = self._names(folder)
+        stem, ext = os.path.splitext(name)
+        cand = self._numbered(stem, lambda c: c.lower() in names, ext)
+        names[cand.lower()] = ("file", cand)
+        return cand
 
 
 def _preset_effects_candidates(env: Environment) -> List[Path]:
@@ -440,7 +523,7 @@ def analyze(aep: AepProject, options: Options, env: Optional[Environment] = None
         groups: Dict[str, FootageEntry] = {}
         for ref in aep.footage(only_used_by=only):
             src = Path(ref.path)
-            key = os.path.normcase(str(src.parent if ref.is_sequence else src))
+            key = sequence_key(src) if ref.is_sequence else os.path.normcase(str(src))
             fe = groups.get(key)
             if fe is None:
                 if ref.is_sequence:
@@ -460,6 +543,11 @@ def analyze(aep: AepProject, options: Options, env: Optional[Environment] = None
                 groups[key] = fe
             fe.refs.append(ref)
         an.footage = list(groups.values())
+        for fe in an.footage:
+            first = fe.primary
+            if first is not None:
+                fe.bin_path = aep.bin_path(first.item)
+                fe.item_name = str(getattr(first.item, "name", "") or "")
 
     # --- animation preset (.ffx) yang namanya sama dengan efek yang di-rename
     if options.presets:
@@ -515,26 +603,12 @@ def collect(an: Analysis, progress: Optional[ProgressFn] = None,
         except Exception as exc:  # noqa: BLE001
             res.errors.append(_("Reduce Project gagal: %s") % exc)
 
-    # 2. footage + relink
+    # 2. footage + relink. Folder di (Footage) mengikuti folder di panel Project (seperti
+    #    Collect Files di After Effects). Image sequence dan model 3D + file pendukungnya
+    #    masing-masing di folder sendiri.
     expected: Dict[Tuple[int, str], str] = {}
     if opt.collect_footage and an.footage:
-        foot_root = dest_root / "(Footage)"
-        folder_map: Dict[str, Path] = {}
-        used_names: set = set()
-
-        def dest_for(folder: Path) -> Path:
-            key = os.path.normcase(str(folder))
-            if key in folder_map:
-                return folder_map[key]
-            base = re.sub(r'[<>:"/\\|?*]', "", folder.name) or "root"
-            name, n = base, 2
-            while name.lower() in used_names:
-                name = "%s_%d" % (base, n)
-                n += 1
-            used_names.add(name.lower())
-            folder_map[key] = foot_root / name
-            return folder_map[key]
-
+        layout = FootageLayout(dest_root / "(Footage)")
         for i, fe in enumerate(an.footage):
             _tick(progress, _("Footage %d/%d: %s") % (i + 1, len(an.footage), fe.src.name), cancel)
             if not fe.exists:
@@ -542,22 +616,30 @@ def collect(an: Analysis, progress: Optional[ProgressFn] = None,
                 fe.error = _("file tidak ada")
                 continue
             try:
-                dest = dest_for(fe.src.parent)
+                folder = layout.bin_dir(fe.bin_path)
                 if fe.is_sequence:
+                    name = fe.item_name or fe.src.parent.name
+                    if fe.primary is not None and fe.primary.role == "proxy":
+                        name += " (proxy)"
+                    dest = layout.own_dir(folder, name)
+
                     def frame_done(n: int, _i=i, _fe=fe) -> None:
                         if n % 50 == 0 or n == len(_fe.files):
                             _tick(progress, _("Footage %d/%d: %s (frame %d/%d)") % (
                                 _i + 1, len(an.footage), _fe.src.name, n, len(_fe.files)), cancel)
                     copy_many(fe.files, dest, frame_done, cancel)
+                    fe.dest = dest / fe.src.name
+                elif fe.extras:
+                    dest = layout.own_dir(folder, fe.src.stem)
+                    copy_file(fe.src, dest)
+                    for ex in fe.extras:
+                        if ex.is_dir():
+                            copy_tree(ex, dest)
+                        else:
+                            copy_file(ex, dest)
+                    fe.dest = dest / fe.src.name
                 else:
-                    for f in fe.files:
-                        copy_file(f, dest)
-                for ex in fe.extras:
-                    if ex.is_dir():
-                        copy_tree(ex, dest)
-                    else:
-                        copy_file(ex, dest)
-                fe.dest = dest / fe.src.name
+                    fe.dest = copy_file(fe.src, folder, name=layout.file_name(folder, fe.src.name))
                 for ref in fe.refs:
                     aep.relink(ref, str(fe.dest))
                     expected[(ref.item.id, ref.role)] = str(fe.dest)

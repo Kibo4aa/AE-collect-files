@@ -385,6 +385,7 @@ EN = {
         "Reduce Project: %d unused items removed from the collected project.",
     "  (sequence, %d frame)": "  (sequence, %d frames)",
     "  (+%d file pendukung model 3D)": "  (+%d 3D model support files)",
+    "  (disimpan sebagai %s)": "  (saved as %s)",
     "     kategori      : %s": "     category      : %s",
     "     file plugin   : %s": "     plugin file   : %s",
     "     catatan       : file ini ada di folder plugin After Effects sendiri":
@@ -525,8 +526,9 @@ EN = {
         'Drag an .aep file here\nor click "Browse..." above',
     'Drag file .aep atau folder ke sini\natau klik "Tambah file .aep..."':
         'Drag .aep files or folders here\nor click "Add .aep files..."',
-    "Copy footage yang dipakai, lalu relink project ke folder (Footage).":
-        "Copy the footage the project uses and relink the project to the (Footage) folder.",
+    "Copy footage yang dipakai ke (Footage) dengan folder yang sama seperti di panel Project, lalu relink project.":
+        "Copy the footage the project uses into (Footage), in the same folders as in the Project panel, "
+        "and relink the project.",
     "Copy file font yang dipakai text layer. Adobe Fonts tidak dicopy: aktifkan di Creative Cloud.":
         "Copy the font files used by text layers. Adobe Fonts are not copied: activate them in Creative Cloud.",
     "Copy file plugin pihak ketiga, hanya yang efeknya dipakai project.":

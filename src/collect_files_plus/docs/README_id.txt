@@ -51,7 +51,8 @@ ISI FOLDER HASIL
 <project>_report.txt       BACA INI DULU: ringkasan, langkah, lalu rincian
 <project>.aep              project hasil collect, sudah di-relink ke (Footage)
 <project>_daftar_efek.csv  semua efek di semua layer (bisa dibuka di Excel)
-(Footage)                  footage yang dicopy, dikelompokkan per folder asal
+(Footage)                  footage yang dicopy, dengan folder yang sama seperti
+                           di panel Project (image sequence: satu folder sendiri)
 (Fonts)                    file font yang dipakai text layer
 (Plugins)                  hanya file plugin yang efeknya dipakai
 (PresetEffects)            definisi efek dari PresetEffects.xml

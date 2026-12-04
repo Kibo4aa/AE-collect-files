@@ -3,7 +3,8 @@
     ===============================================
     Mengumpulkan semua kebutuhan project ke satu folder:
 
-      (Footage)         footage, proxy, image sequence, PSD/AI berlayer, model 3D.
+      (Footage)         footage, proxy, image sequence, PSD/AI berlayer, model 3D,
+                        dengan folder yang sama seperti di panel Project.
                         Project di-relink ke file hasil copy dan disimpan sebagai
                         project baru di folder hasil. Project asli tidak diubah.
                         Opsional: Reduce Project (buang comp & footage tidak dipakai).
@@ -329,6 +330,95 @@
             return target;
         }
         return null;
+    }
+
+    // Copy file ke path tujuan tertentu (nama boleh beda dari aslinya).
+    function copyFileTo(src, target) {
+        if (target.exists && target.length === src.length) { return target; }
+        makeFolder(target.parent);
+        if (src.copy(target)) {
+            copyStats.bytes += Math.max(0, src.length);
+            return target;
+        }
+        return null;
+    }
+
+    // ---------------------------------------------- susunan folder (Footage)
+
+    // Nama folder dari nama di panel Project yang aman di Windows & Mac.
+    function safeName(name) {
+        var s = trim(str(name).replace(/[<>:"\/\\|?*\x00-\x1f]/g, "_"));
+        s = s.substring(0, 120).replace(/[. ]+$/, "");
+        if (!s) { s = "_"; }
+        if (/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(s.split(".")[0])) { s = "_" + s; }
+        return s;
+    }
+
+    // Folder item di panel Project, dari luar ke dalam (tanpa folder root).
+    function binPath(proj, item) {
+        var parts = [], f = null, rootId = null;
+        try { rootId = proj.rootFolder.id; } catch (e0) { rootId = null; }
+        try { f = item.parentFolder; } catch (e1) { f = null; }
+        while (f && parts.length < 64) {
+            var up = null;
+            try { up = f.parentFolder; } catch (e2) { up = null; }
+            if ((rootId !== null && f.id === rootId) || !up || up === f) { break; }
+            parts.unshift(str(f.name));
+            f = up;
+        }
+        return parts;
+    }
+
+    // Folder (Footage) mengikuti folder di panel Project (seperti Collect Files bawaan AE).
+    // Folder panel Project dengan nama sama dipakai bersama; nama file yang sudah dipakai
+    // diberi akhiran " (2)"; image sequence & model 3D masing-masing di folder sendiri.
+    function footageLayout(root) {
+        var used = {};
+        function names(folder) {
+            var k = "#" + str(folder.absoluteURI).toLowerCase();
+            if (!used[k]) { used[k] = {}; }
+            return used[k];
+        }
+        function numbered(base, ext, taken) {
+            var cand = base + ext, n = 2;
+            while (taken(cand)) {
+                cand = base + " (" + n + ")" + ext;
+                n++;
+            }
+            return cand;
+        }
+        return {
+            binDir: function (parts) {
+                var f = root;
+                for (var i = 0; i < parts.length; i++) {
+                    var ns = names(f);
+                    var name = numbered(safeName(parts[i]), "", function (c) {
+                        var e = ns["#" + c.toLowerCase()];
+                        return e && e.kind !== "bin";
+                    });
+                    var key = "#" + name.toLowerCase();
+                    if (!ns[key]) { ns[key] = { kind: "bin", name: name }; }
+                    f = folderAt(f, [ns[key].name]);
+                }
+                makeFolder(f);
+                return f;
+            },
+            ownDir: function (parent, name) {
+                var ns = names(parent);
+                var cand = numbered(safeName(name), "", function (c) { return !!ns["#" + c.toLowerCase()]; });
+                ns["#" + cand.toLowerCase()] = { kind: "own", name: cand };
+                var f = folderAt(parent, [cand]);
+                makeFolder(f);
+                return f;
+            },
+            fileName: function (folder, name) {
+                var ns = names(folder), dot = name.lastIndexOf(".");
+                var base = dot > 0 ? name.substring(0, dot) : name, ext = dot > 0 ? name.substring(dot) : "";
+                var cand = numbered(base, ext, function (c) { return !!ns["#" + c.toLowerCase()]; });
+                ns["#" + cand.toLowerCase()] = { kind: "file", name: cand };
+                return cand;
+            }
+        };
     }
 
     function copyFolder(src, destParent) {
@@ -781,16 +871,23 @@
     }
 
     // File .gltf / .obj biasanya butuh .bin / .mtl / tekstur di sebelahnya.
-    function copyModelExtras(src, dest) {
-        var n = 0, all = src.parent.getFiles() || [];
+    function modelExtras(src) {
+        var out = [], all = src.parent.getFiles() || [];
         for (var i = 0; i < all.length; i++) {
             var en = all[i];
             if (en instanceof File) {
-                if (pathKey(en) === pathKey(src)) { continue; }
-                if (MODEL_SIDE_EXT[getExt(dname(en))] === 1 && copyFile(en, dest, false)) { n++; }
+                if (pathKey(en) !== pathKey(src) && MODEL_SIDE_EXT[getExt(dname(en))] === 1) { out.push(en); }
             } else if (en instanceof Folder && MODEL_TEX_DIR.test(dname(en))) {
-                if (copyFolder(en, dest)) { n++; }
+                out.push(en);
             }
+        }
+        return out;
+    }
+
+    function copyModelExtras(extras, dest) {
+        var n = 0;
+        for (var i = 0; i < extras.length; i++) {
+            if (extras[i] instanceof Folder ? copyFolder(extras[i], dest) : copyFile(extras[i], dest, false)) { n++; }
         }
         return n;
     }
@@ -921,22 +1018,34 @@
 
     function collectFootage(proj, destRoot, report) {
         var footRoot = subFolder(destRoot, "(Footage)");
-        var folderMap = {}, usedNames = {};
+        var layout = footageLayout(footRoot);
         var st = { copied: 0, proxies: 0, missing: 0, failed: 0, manual: 0 };
+        var done = {};   // file asal -> hasil copy (satu file dipakai beberapa item: dicopy sekali)
         var i, it, src;
 
-        function destFor(srcFolder) {
-            var key = "#" + pathKey(srcFolder);
-            if (folderMap[key]) { return folderMap[key]; }
-            var base = dname(srcFolder).replace(/[:\\\/]/g, "") || "root";
-            var name = base, n = 2;
-            while (usedNames["#" + name.toLowerCase()]) {
-                name = base + "_" + n;
-                n++;
+        // Copy satu file ke folder item-nya di panel Project. Image sequence dan model 3D
+        // dengan file pendukung masing-masing di folder sendiri. role: "M" utama, "P" proxy.
+        function place(item, file, isSeq, extras, label, role) {
+            var key = role + (isSeq ? "S" : "F") + "#" + pathKey(file);
+            if (done[key]) { return done[key]; }
+            var bin = layout.binDir(binPath(proj, item));
+            var out;
+            if (isSeq) {
+                var seq = copySequence(file, layout.ownDir(bin, item.name + (role === "P" ? " (proxy)" : "")), label);
+                if (!seq) { throw new Error("copy sequence gagal"); }
+                out = { file: seq.file, count: seq.count, extra: 0 };
+            } else if (extras && extras.length) {
+                var own = layout.ownDir(bin, stripExt(dname(file)));
+                var mf = copyFile(file, own, false);
+                if (!mf) { throw new Error("copy gagal"); }
+                out = { file: mf, count: 1, extra: copyModelExtras(extras, own) };
+            } else {
+                var nf = copyFileTo(file, childFile(bin, layout.fileName(bin, dname(file))));
+                if (!nf) { throw new Error("copy gagal"); }
+                out = { file: nf, count: 1, extra: 0 };
             }
-            usedNames["#" + name.toLowerCase()] = true;
-            folderMap[key] = subFolder(footRoot, name);
-            return folderMap[key];
+            done[key] = out;
+            return out;
         }
 
         // Ambil daftar item dulu: selama proses, isi project bisa berubah.
@@ -960,15 +1069,12 @@
             progress("Proxy: " + it.name);
             try {
                 var wasUsing = it.useProxy;
-                var pdest = destFor(pf.parent);
-                if (!ps.isStill && IMAGE_EXT[getExt(dname(pf))] === 1) {
-                    var pseq = copySequence(pf, pdest, "Proxy: " + it.name);
-                    if (!pseq) { throw new Error("copy sequence gagal"); }
-                    it.setProxyWithSequence(pseq.file, false);
+                var pseq = !ps.isStill && IMAGE_EXT[getExt(dname(pf))] === 1;
+                var pc = place(it, pf, pseq, null, "Proxy: " + it.name, "P");
+                if (pseq) {
+                    it.setProxyWithSequence(pc.file, false);
                 } else {
-                    var npf = copyFile(pf, pdest, false);
-                    if (!npf) { throw new Error("copy gagal"); }
-                    it.setProxy(npf);
+                    it.setProxy(pc.file);
                 }
                 it.useProxy = wasUsing;
                 st.proxies++;
@@ -1018,22 +1124,20 @@
 
             progress("Footage: " + it.name);
             try {
-                var dest = destFor(src.parent);
                 var snap = snapInterp(it);
-                if (!still && IMAGE_EXT[ext] === 1) {
-                    var seq = copySequence(src, dest, "Footage: " + it.name);
-                    if (!seq) { throw new Error("copy sequence gagal"); }
-                    it.replaceWithSequence(seq.file, false);
+                var isSeq = !still && IMAGE_EXT[ext] === 1;
+                var extras = (!isSeq && MODEL_EXT[ext] === 1) ? modelExtras(src) : null;
+                var c = place(it, src, isSeq, extras, "Footage: " + it.name, "M");
+                if (isSeq) {
+                    it.replaceWithSequence(c.file, false);
                     applyInterp(it, snap);
-                    report.push("[OK]      " + it.name + "  (sequence, " + seq.count + " file)");
+                    report.push("[OK]      " + it.name + "  (sequence, " + c.count + " file)");
                 } else {
-                    var nf = copyFile(src, dest, false);
-                    if (!nf) { throw new Error("copy gagal"); }
-                    var extra = (MODEL_EXT[ext] === 1) ? copyModelExtras(src, dest) : 0;
-                    it.replace(nf);
+                    it.replace(c.file);
                     applyInterp(it, snap);
                     report.push("[OK]      " + it.name +
-                        (extra ? "  (+" + extra + " file/folder pendukung model 3D)" : ""));
+                        (c.extra ? "  (+" + c.extra + " file/folder pendukung model 3D)" : "") +
+                        (dname(c.file) !== fname ? "  (disimpan sebagai " + dname(c.file) + ")" : ""));
                 }
                 st.copied++;
             } catch (e2) {
@@ -1046,7 +1150,8 @@
         for (var g = 0; g < layeredKeys.length; g++) {
             var grp = layered[layeredKeys[g]];
             progress("File berlayer: " + dname(grp.file) + "  (" + grp.items.length + " layer)");
-            var copied = copyFile(grp.file, destFor(grp.file.parent), false);
+            var copied = null;
+            try { copied = place(grp.items[0], grp.file, false, null, "", "M").file; } catch (eL) { copied = null; }
             if (!copied) {
                 st.failed += grp.items.length;
                 report.push("[GAGAL]   " + dname(grp.file) + "  (copy gagal, " + grp.items.length +

@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -26,17 +27,20 @@ def test_footage_fonts_relink_reduce(tmp_path: Path):
     assert res.dest_root == tmp_path / "out" / "Proyek Saya_Collected"
     assert res.reduced == 2           # comp template + music.wav
     files = files_under(res.dest_root)
-    for f in ["(Backup)/Proyek Saya.aep", "(Fonts)/Myriad.ttf", "(Footage)/Logos/logo.png",
-              "(Footage)/Other/logo.png", "(Footage)/Render/shot_0001.png", "(Footage)/Render/shot_0005.png",
-              "Proyek Saya.aep", "Proyek Saya_report.txt"]:
+    for f in ["(Backup)/Proyek Saya.aep", "(Fonts)/Myriad.ttf", "(Footage)/logo.png",
+              "(Footage)/logo (2).png", "(Footage)/shot_[0001-0005].png/shot_0001.png",
+              "(Footage)/shot_[0001-0005].png/shot_0005.png", "Proyek Saya.aep", "Proyek Saya_report.txt"]:
         assert f in files, f
+    # semua item di luar folder panel Project: langsung di (Footage); nama kembar diberi akhiran
+    assert (res.dest_root / "(Footage)" / "logo (2).png").read_bytes() == \
+        (tmp_path / "src" / "Other" / "logo.png").read_bytes()
     assert not any("music.wav" in f for f in files)
 
     out = AepProject(res.project_out)
     assert {c.name for c in out.comps} == {"Main", "Precomp Logo"}
     paths = {Path(r.path).name: r.path for r in out.footage()}
     assert paths["logo.png"].startswith(str(res.dest_root))
-    assert paths["shot_0001.png"] == str(res.dest_root / "(Footage)" / "Render" / "shot_0001.png")
+    assert paths["shot_0001.png"] == str(res.dest_root / "(Footage)" / "shot_[0001-0005].png" / "shot_0001.png")
     assert paths["missing.png"] == str(tmp_path / "src" / "Gone" / "missing.png")  # hilang: tidak diubah
 
     # hitungan path relatif terisi untuk lokasi project baru
@@ -61,8 +65,62 @@ def test_all_comps_collects_everything(tmp_path: Path):
     an = analyze(aep, Options(dest_dir=tmp_path / "out"), env_for(tmp_path))
     res = collect(an)
     assert res.saved_ok
-    assert "(Footage)/Audio/music.wav" in files_under(res.dest_root)
+    assert "(Footage)/music.wav" in files_under(res.dest_root)
     assert len(AepProject(res.project_out).comps) == 3
+
+
+def test_footage_follows_project_panel_folders(tmp_path: Path):
+    """(Footage) disusun seperti folder di panel Project (seperti Collect Files di AE)."""
+    from helpers import make_binned_project
+    proj = make_binned_project(tmp_path)
+    aep = AepProject(proj)
+    an = analyze(aep, Options(dest_dir=tmp_path / "out"), env_for(tmp_path))
+    res = collect(an)
+    assert res.saved_ok, res.validation_error
+    foot = res.dest_root / "(Footage)"
+    files = [f[len("(Footage)/"):] for f in files_under(res.dest_root) if f.startswith("(Footage)/")]
+    assert sorted(files) == sorted([
+        "Assets/Logos_ 1_2/logo.png",
+        "Assets/Logos_ 1_2/logo_small.png",                  # proxy ikut folder item-nya
+        "Renders/a_[0001-0003].png/a_0001.png", "Renders/a_[0001-0003].png/a_0002.png",
+        "Renders/a_[0001-0003].png/a_0003.png",
+        "Renders/b_[0001-0003].png/b_0001.png", "Renders/b_[0001-0003].png/b_0002.png",
+        "Renders/b_[0001-0003].png/b_0003.png",               # 2 sequence dari 1 folder: terpisah
+        "Renders/shot_[0001-0002].png/shot_0001.png", "Renders/shot_[0001-0002].png/shot_0002.png",
+        "Renders/shot_[0001-0002].png (2)/shot_0001.png", "Renders/shot_[0001-0002].png (2)/shot_0002.png",
+        "Audio/music.wav", "Audio/music (2).wav",             # 2 folder "Audio" digabung
+        "_CON/note.png",
+        "logo.png",                                           # item di luar folder
+    ])
+    src = tmp_path / "src"
+    assert (foot / "Audio" / "music (2).wav").read_bytes() == (src / "Music2" / "music.wav").read_bytes()
+    assert (foot / "Renders" / "shot_[0001-0002].png (2)" / "shot_0001.png").read_bytes() == \
+        (src / "R2" / "shot_0001.png").read_bytes()
+
+    # project hasil menunjuk ke file-file itu
+    out = AepProject(res.project_out)
+    got = sorted(os.path.relpath(r.path, foot).replace(os.sep, "/") for r in out.footage())
+    assert got == sorted([
+        "Assets/Logos_ 1_2/logo.png", "Assets/Logos_ 1_2/logo_small.png",
+        "Renders/a_[0001-0003].png/a_0001.png", "Renders/b_[0001-0003].png/b_0001.png",
+        "Renders/shot_[0001-0002].png/shot_0001.png", "Renders/shot_[0001-0002].png (2)/shot_0001.png",
+        "Audio/music.wav", "Audio/music (2).wav", "_CON/note.png", "logo.png"])
+    assert "(disimpan sebagai music (2).wav)" in res.report.read_text(encoding="utf-8")
+
+
+def test_safe_names_and_layout():
+    from collect_files_plus.collector import FootageLayout, safe_name
+    assert safe_name('Klip: "A/B"?') == "Klip_ _A_B__"
+    assert safe_name("  Akhir titik.. ") == "Akhir titik"
+    assert safe_name("nul") == "_nul" and safe_name("COM1.png") == "_COM1.png" and safe_name("...") == "_"
+    lay = FootageLayout(Path("F"))
+    assert lay.bin_dir(["A", "B"]) == Path("F") / "A" / "B"
+    assert lay.bin_dir(["a", "b"]) == Path("F") / "A" / "B"     # beda huruf besar/kecil: folder yang sama
+    assert lay.file_name(Path("F"), "A") == "A (2)"              # nama folder sudah dipakai
+    assert lay.own_dir(Path("F"), "a") == Path("F") / "a (3)"    # folder sequence tidak berbagi
+    assert lay.bin_dir(["A (2)"]) == Path("F") / "A (2) (2)"     # "A (2)" sudah dipakai file
+    assert lay.file_name(Path("F") / "A", "x.png") == "x.png"
+    assert lay.file_name(Path("F") / "a", "X.PNG") == "X (2).PNG"
 
 
 def test_report_files_can_be_turned_off(tmp_path: Path):

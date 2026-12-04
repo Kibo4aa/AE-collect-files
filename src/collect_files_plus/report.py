@@ -135,6 +135,8 @@ def build_report(an: "Analysis", res: Optional["Result"] = None) -> List[str]:
             extra = _("  (sequence, %d frame)") % len(fe.files) if fe.is_sequence else ""
             if fe.extras:
                 extra += _("  (+%d file pendukung model 3D)") % len(fe.extras)
+            if fe.renamed:
+                extra += _("  (disimpan sebagai %s)") % fe.dest.name
             if not fe.exists:
                 missing += 1
                 L.append(_("[HILANG]  %s  ->  %s") % (names, fe.src))

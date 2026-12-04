@@ -180,6 +180,70 @@ def make_project(root: Path) -> Path:
     return out
 
 
+def make_binned_project(root: Path) -> Path:
+    """Project dengan folder di panel Project (bin), untuk susunan (Footage):
+
+    Assets/Logos: 1/2   logo.png (+ proxy logo_small.png)
+    Renders             a_[0001-0003].png dan b_[0001-0003].png (satu folder di disk),
+                        shot_[0001-0002].png dari folder R1 dan dari folder R2 (nama item sama)
+    Audio               music.wav (dari folder Audio)
+    Audio               music.wav (folder panel Project lain, nama sama, file lain)
+    CON                 note.png (nama folder khusus di Windows)
+    (root)              logo.png dari folder Other
+    """
+    import py_aep
+    from py_aep import ImportOptions
+
+    src = root / "src"
+    make_png(src / "Logos" / "logo.png")
+    make_png(src / "Proxy" / "logo_small.png", (9, 9, 9), 4, 3)
+    make_png(src / "Other" / "logo.png", (0, 0, 255))
+    make_wav(src / "Audio" / "music.wav")
+    make_wav(src / "Music2" / "music.wav")
+    make_png(src / "Notes" / "note.png")
+    for i in range(1, 4):
+        make_png(src / "Render" / ("a_%04d.png" % i), (i, 0, 0))
+        make_png(src / "Render" / ("b_%04d.png" % i), (0, i, 0))
+    for d in ("R1", "R2"):
+        for i in range(1, 3):
+            make_png(src / d / ("shot_%04d.png" % i), (0, 0, i))
+
+    app = py_aep.new("25.0x50")
+    p = app.project
+    top = p.root_folder
+    assets = top.add_folder("Assets")
+    logos = assets.add_folder("Logos: 1/2")
+    renders = top.add_folder("Renders")
+    audio1 = top.add_folder("Audio")
+    audio2 = top.add_folder("Audio")
+    con = top.add_folder("CON")
+    main = top.add_comp("Main", 1920, 1080, 1.0, 5.0, 25.0)
+
+    def imp(path: Path, folder=None, sequence: bool = False):
+        opt = ImportOptions(str(path))
+        opt.sequence = sequence
+        item = p.import_file(opt)
+        if folder is not None:
+            item.parent_folder = folder
+        main.add(item)
+        return item
+
+    logo = imp(src / "Logos" / "logo.png", logos)
+    logo.set_proxy(str(src / "Proxy" / "logo_small.png"))
+    imp(src / "Render" / "a_0001.png", renders, True)
+    imp(src / "Render" / "b_0001.png", renders, True)
+    imp(src / "R1" / "shot_0001.png", renders, True)
+    imp(src / "R2" / "shot_0001.png", renders, True)
+    imp(src / "Audio" / "music.wav", audio1)
+    imp(src / "Music2" / "music.wav", audio2)
+    imp(src / "Notes" / "note.png", con)
+    imp(src / "Other" / "logo.png")
+    out = root / "proj" / "Bins.aep"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    p.save(str(out))
+    return out
+
+
 #: (match name asli, pengganti dengan panjang sama) -> efek "pihak ketiga"
 FX_SWAPS = [
     (b"ADBE Color Control", b"PEDG Deep Glow Ctl"),

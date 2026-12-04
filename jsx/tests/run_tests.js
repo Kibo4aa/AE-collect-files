@@ -641,4 +641,71 @@ test("main(): \"Tulis file laporan\" dimatikan -> tanpa _report.txt & .csv", () 
     assert.strictEqual(saved.report, "0", "pilihan disimpan");
 });
 
+test("Footage: folder (Footage) mengikuti folder di panel Project", () => {
+    FSDATA.files.clear(); FSDATA.dirs.clear(); FSDATA.dirs.add("/");
+    const S = "C:\\src\\";
+    ["Logos\\logo.png", "Proxy\\logo_small.png", "Other\\logo.png", "Audio\\music.wav", "Music2\\music.wav",
+     "Render\\a_0001.png", "Render\\a_0002.png", "Render\\a_0003.png", "Render\\b_0001.png", "Render\\b_0002.png",
+     "Model\\car.obj", "Model\\car.mtl", "Model\\textures\\paint.png"]
+        .forEach((f, i) => putFile(S + f, "DATA" + i + f));
+    const folder = (id, name, parent) => Object.assign(Object.create(global.FolderItem.prototype),
+        { id: id, name: name, parentFolder: parent, numItems: 0 });
+    const source = (file, still) => Object.assign(Object.create(global.FileSource.prototype),
+        { file: new File(S + file), isStill: still !== false });
+    const footage = (id, name, file, parent, still) => {
+        const it = Object.assign(Object.create(global.FootageItem.prototype), {
+            id: id, name: name, parentFolder: parent, mainSource: source(file, still), proxySource: null,
+            footageMissing: false, useProxy: false
+        });
+        it.replace = (f) => { it.now = f.fsName; };
+        it.replaceWithSequence = (f) => { it.now = f.fsName; };
+        it.setProxy = (f) => { it.proxyNow = f.fsName; };
+        it.setProxyWithSequence = (f) => { it.proxyNow = f.fsName; };
+        return it;
+    };
+    const root = folder(1, "Root", null);
+    const assets = folder(2, "Assets", root), logos = folder(3, "Logos: 1/2", assets);
+    const renders = folder(4, "Renders", root), audio1 = folder(5, "Audio", root), audio2 = folder(6, "Audio", root);
+    const logo = footage(10, "logo.png", "Logos\\logo.png", logos);
+    logo.proxySource = source("Proxy\\logo_small.png");
+    const a = footage(11, "a_[0001-0003].png", "Render\\a_0001.png", renders, false);
+    const b = footage(12, "b_[0001-0002].png", "Render\\b_0001.png", renders, false);   // folder disk yang sama
+    const m1 = footage(13, "music.wav", "Audio\\music.wav", audio1);
+    const m2 = footage(14, "music.wav", "Music2\\music.wav", audio2);
+    const logo2 = footage(15, "logo.png", "Other\\logo.png", root);
+    const again = footage(16, "logo lagi", "Logos\\logo.png", renders);                 // file sama, item lain
+    const car = footage(17, "car.obj", "Model\\car.obj", assets);
+    const items = [root, assets, logos, renders, audio1, audio2, logo, a, b, m1, m2, logo2, again, car];
+    const proj = { numItems: items.length, item: i => items[i - 1], rootFolder: root };
+    const dest = new Folder("C:\\Hasil\\Proj_Collected");
+    dest.create();
+    const report = [];
+    const st = api.collectFootage(proj, dest, report);
+    const base = normPath("C:\\Hasil\\Proj_Collected\\(Footage)") + "/";
+    const files = [...FSDATA.files.keys()].filter(p => p.startsWith(base)).map(p => p.substring(base.length)).sort();
+    assert.deepStrictEqual(files, [
+        "Assets/Logos_ 1_2/logo.png", "Assets/Logos_ 1_2/logo_small.png",
+        "Assets/car/car.mtl", "Assets/car/car.obj", "Assets/car/textures/paint.png",
+        "Audio/music (2).wav", "Audio/music.wav",
+        "Renders/a_[0001-0003].png/a_0001.png", "Renders/a_[0001-0003].png/a_0002.png",
+        "Renders/a_[0001-0003].png/a_0003.png",
+        "Renders/b_[0001-0002].png/b_0001.png", "Renders/b_[0001-0002].png/b_0002.png",
+        "logo.png"
+    ].sort(), files.join("\n"));
+    const rel = (it, k) => normPath(it[k]).substring(base.length);
+    assert.strictEqual(rel(logo, "now"), "Assets/Logos_ 1_2/logo.png");
+    assert.strictEqual(rel(logo, "proxyNow"), "Assets/Logos_ 1_2/logo_small.png");
+    assert.strictEqual(rel(again, "now"), "Assets/Logos_ 1_2/logo.png");          // dicopy sekali saja
+    assert.strictEqual(rel(m2, "now"), "Audio/music (2).wav");
+    assert.strictEqual(rel(b, "now"), "Renders/b_[0001-0002].png/b_0001.png");
+    assert.strictEqual(rel(car, "now"), "Assets/car/car.obj");
+    assert.strictEqual(FSDATA.files.get(normPath(base + "Audio/music (2).wav")), FSDATA.files.get(normPath(S + "Music2\\music.wav")));
+    assert.strictEqual(st.copied, 8);
+    assert.strictEqual(st.proxies, 1);
+    assert.ok(report.join("\n").indexOf("(disimpan sebagai music (2).wav)") !== -1, report.join("\n"));
+    assert.deepStrictEqual(api.binPath(proj, logos), ["Assets"]);
+    assert.strictEqual(api.safeName(" nul "), "_nul");
+    assert.strictEqual(api.safeName('Klip: "A/B"?'), "Klip_ _A_B__");
+});
+
 console.log("\n" + passed + " test lulus" + (process.exitCode ? ", ADA YANG GAGAL" : ""));

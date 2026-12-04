@@ -174,7 +174,8 @@ function loadScript() {
         "isRenamed", "normKey", "FIRST_PARTY", "csvField", "collectPlugins", "buildPluginList", "makePlugin",
         "pickFolderWindows", "pickerPowerShell", "gatherEffects", "copyStats", "subFolder", "guessByFileName",
         "matchPresets", "writeCsv", "supportItems", "confirmPluginCopy", "scopeRoots", "expandComps", "makeScope",
-        "gatherFonts", "copyCandidate", "scopeText", "showOptions", "main"];
+        "gatherFonts", "copyCandidate", "scopeText", "showOptions", "main", "collectFootage", "safeName",
+        "footageLayout", "binPath"];
     src = src.substring(0, at) + "    return {" + exportsList.map(n => n + ": " + n).join(", ") + "};\n})();\n";
     src = src.replace("(function collectFilesPlus() {", "global.__api = (function collectFilesPlus() {");
     // eslint-disable-next-line no-eval

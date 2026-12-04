@@ -71,7 +71,7 @@ def test_collect_many_mixed(tmp_path: Path):
 
     names = sorted(d.name for d in dest.iterdir() if d.is_dir())
     assert names == ["Efek_Collected", "Proyek Saya_Collected", "Proyek Saya_Collected (2)"]
-    assert (dest / "Proyek Saya_Collected" / "(Footage)" / "Render" / "shot_0005.png").is_file()
+    assert (dest / "Proyek Saya_Collected" / "(Footage)" / "shot_[0001-0005].png" / "shot_0005.png").is_file()
     plug = [f for f in files_under(dest / "Efek_Collected") if f.startswith("(Plugins)/")]
     assert plug == ["(Plugins)/MediaCore/BorisFX/Continuum/BCC_Blur.aex",
                     "(Plugins)/MediaCore/Deep Glow.aex", "(Plugins)/MediaCore/VendorA/Kaca.aex"]

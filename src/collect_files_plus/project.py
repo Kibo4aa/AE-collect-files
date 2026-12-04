@@ -236,6 +236,20 @@ class AepProject:
         return refs
 
     @staticmethod
+    def bin_path(item) -> Tuple[str, ...]:
+        """Folder tempat item ini di panel Project, dari luar ke dalam (tanpa folder root).
+        Item di luar folder mana pun: ()."""
+        parts: List[str] = []
+        try:
+            folder = item.parent_folder
+            while folder is not None and folder.parent_folder is not None and len(parts) < 64:
+                parts.append(str(folder.name))
+                folder = folder.parent_folder
+        except Exception:  # noqa: BLE001 - struktur folder tidak terbaca: taruh di (Footage) saja
+            return ()
+        return tuple(reversed(parts))
+
+    @staticmethod
     def relink(ref: FootageRef, new_path: str) -> None:
         """Ganti path di record `alas` saja (isi media tidak diproses ulang).
 

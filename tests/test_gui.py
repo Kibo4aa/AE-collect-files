@@ -95,7 +95,7 @@ def test_gui_flow_footage(gui, tmp_path, monkeypatch):
     _finish(app)
     assert app.result is not None and app.result.saved_ok
     files = files_under(app.result.dest_root)
-    assert "(Footage)/Render/shot_0003.png" in files and not any("music" in f for f in files)
+    assert "(Footage)/shot_[0001-0005].png/shot_0003.png" in files and not any("music" in f for f in files)
     assert ("askyesno" in [k for k, _m in mods["tkinter.messagebox"].log])
     assert (tmp_path / "settings.json").is_file()
 

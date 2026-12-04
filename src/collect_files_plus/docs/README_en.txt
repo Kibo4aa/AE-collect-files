@@ -51,7 +51,8 @@ WHAT IS IN THE OUTPUT FOLDER
 <project>_report.txt       START HERE: summary, next steps, then details
 <project>.aep              the collected project, relinked to (Footage)
 <project>_effect_list.csv  every effect on every layer (opens in Excel)
-(Footage)                  copied footage, sorted by original folder name
+(Footage)                  copied footage, in the same folders as in the
+                           Project panel (image sequences: one folder each)
 (Fonts)                    font files used by text layers
 (Plugins)                  only the plugin files whose effects are used
 (PresetEffects)            effect definitions from PresetEffects.xml

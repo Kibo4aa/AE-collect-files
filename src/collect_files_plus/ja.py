@@ -390,6 +390,7 @@ JA = {
         "プロジェクトを整理: 未使用のアイテム %d 個を収集したプロジェクトから削除しました。",
     "  (sequence, %d frame)": "  (シーケンス、%d フレーム)",
     "  (+%d file pendukung model 3D)": "  (3D モデルの付属ファイル +%d)",
+    "  (disimpan sebagai %s)": "  (%s として保存)",
     "     kategori      : %s": "     カテゴリ      : %s",
     "     file plugin   : %s": "     ファイル      : %s",
     "     catatan       : file ini ada di folder plugin After Effects sendiri":
@@ -532,8 +533,9 @@ JA = {
     'Drag file .aep ke sini\natau klik "Pilih..." di atas': ".aep ファイルをここにドラッグ\nまたは上の「参照...」をクリック",
     'Drag file .aep atau folder ke sini\natau klik "Tambah file .aep..."':
         ".aep ファイルやフォルダーをここにドラッグ\nまたは「.aep ファイルを追加...」をクリック",
-    "Copy footage yang dipakai, lalu relink project ke folder (Footage).":
-        "使われているフッテージをコピーし、プロジェクトを (Footage) フォルダーに再リンクします。",
+    "Copy footage yang dipakai ke (Footage) dengan folder yang sama seperti di panel Project, lalu relink project.":
+        "使われているフッテージをプロジェクトパネルと同じフォルダー構成で (Footage) にコピーし、"
+        "プロジェクトを再リンクします。",
     "Copy file font yang dipakai text layer. Adobe Fonts tidak dicopy: aktifkan di Creative Cloud.":
         "テキストレイヤーで使われているフォントファイルをコピーします。Adobe Fonts はコピーされません (Creative Cloud で有効にしてください)。",
     "Copy file plugin pihak ketiga, hanya yang efeknya dipakai project.":

@@ -501,7 +501,8 @@ BATCH_TAG = {"ok": "ok", "catatan": "warn", "gagal": "error", "jalan": "run", "d
 SINGLE_HINT = N_("Pilih file .aep untuk mulai.")
 BATCH_HINT = N_("Tambahkan project ke daftar, lalu klik Analisa semua atau Collect semua.")
 NOT_ANALYZED = N_("Belum ada hasil. Klik Analisa.")
-TIP_FOOTAGE = N_("Copy footage yang dipakai, lalu relink project ke folder (Footage).")
+TIP_FOOTAGE = N_("Copy footage yang dipakai ke (Footage) dengan folder yang sama seperti di panel Project, "
+                 "lalu relink project.")
 TIP_FONTS = N_("Copy file font yang dipakai text layer. Adobe Fonts tidak dicopy: aktifkan di Creative Cloud.")
 TIP_PLUGINS = N_("Copy file plugin pihak ketiga, hanya yang efeknya dipakai project.")
 TIP_REDUCE = N_("Buang comp dan footage yang tidak dipakai comp yang dicentang (seperti File > Reduce Project "
