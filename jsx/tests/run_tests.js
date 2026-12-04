@@ -598,4 +598,47 @@ test("main(): alur lengkap jalan tanpa error (scope comp dipilih + reduce)", () 
     assert.ok(rep.indexOf("=== FONT ===") !== -1 && rep.indexOf("=== FOOTAGE ===") !== -1);
 });
 
+test("main(): \"Tulis file laporan\" dimatikan -> tanpa _report.txt & .csv", () => {
+    const w = buildWorld();
+    const projFile = new File("C:\\Users\\test\\Desktop\\Proj.aep");
+    putFile("C:\\Users\\test\\Desktop\\Proj.aep", "AEP");
+    Object.assign(w.proj, {
+        file: projFile, dirty: false, selection: [w.main], activeItem: null,
+        save: (f) => { if (f) putFile(f.fsName, "AEPCOPY"); },
+        reduceProject: () => 0
+    });
+    global.app.project = w.proj;
+    global.__alerts = [];
+    global.__callSystem = () => "";
+    const saved = {};
+    const oldSettings = global.app.settings;
+    global.app.settings = { haveSetting: () => false, getSetting: () => "", saveSetting: (s, k, v) => { saved[k] = v; } };
+    let box = null;
+    global.__onShow = (dlg) => {
+        if (dlg.text === "Collect Files Plus") {
+            findIn(dlg, c => c.type === "edittext").text = "C:\\Users\\test\\Desktop\\Hasil";
+            box = findIn(dlg, c => c.type === "checkbox" && /Tulis file laporan/.test(c.text));
+            assert.strictEqual(box.value, true, "bawaan: laporan ditulis");
+            box.value = false;
+            findIn(dlg, c => c.type === "button" && c.text === "Mulai").onClick();
+            return dlg.closed;
+        }
+        findIn(dlg, c => c.text === "Copy yang dicentang").onClick();
+        return dlg.closed;
+    };
+    global.__controls = [];
+    try {
+        api.main();
+    } finally { global.__onShow = null; global.app.settings = oldSettings; }
+    assert.deepStrictEqual(global.__alerts.filter(a => /^Error/.test(a)), [], "tidak boleh ada error");
+    const done = global.__alerts.find(a => /^Selesai/.test(a));
+    assert.ok(done && done.indexOf("_report.txt") === -1 && done.indexOf("daftar_efek") === -1, done);
+    const base = normPath("C:\\Users\\test\\Desktop\\Hasil\\Proj_Collected");
+    const out = [...FSDATA.files.keys()].filter(p => p.startsWith(base + "/"));
+    assert.ok(out.some(p => p.endsWith("/Proj.aep")), out.join("\n"));
+    assert.ok(out.some(p => p.endsWith("BCC_Glow.aex")), "plugin tetap dicopy");
+    assert.deepStrictEqual(out.filter(p => /\.(txt|csv)$/.test(p)), []);
+    assert.strictEqual(saved.report, "0", "pilihan disimpan");
+});
+
 console.log("\n" + passed + " test lulus" + (process.exitCode ? ", ADA YANG GAGAL" : ""));

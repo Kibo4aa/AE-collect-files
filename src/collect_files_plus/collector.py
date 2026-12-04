@@ -54,6 +54,7 @@ class Options:
     skip_disabled: bool = True
     support_files: bool = False
     presets: bool = False
+    write_report: bool = True              # _report.txt, daftar efek .csv, ringkasan batch
 
 
 @dataclass
@@ -657,7 +658,9 @@ def collect(an: Analysis, progress: Optional[ProgressFn] = None,
     else:
         res.project_out = copy_file(aep.path, dest_root)
 
-    # 7. laporan + CSV
+    # 7. laporan + CSV (bisa dimatikan: opsi "File laporan")
+    if not opt.write_report:
+        return res
     _tick(progress, _("Menulis laporan..."), None)
     res.report = dest_root / (stem + "_report.txt")
     res.report.write_text("\n".join(build_report(an, res)), encoding="utf-8")

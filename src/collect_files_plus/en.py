@@ -558,4 +558,15 @@ EN = {
         "The ticked comps are no longer in this project.",
     "Comp yang dicentang otomatis saat project dibuka: comp di Render Queue. Kalau kosong, comp yang aktif saat project disimpan. Kalau tidak ada, semua comp.":
         "Ticked automatically when a project is opened: the comps in the Render Queue. If it is empty, the comp that was active when the project was saved. If there is none, all comps.",
+    # --- 1.4.0: opsi File laporan
+    "File laporan": "Report files",
+    "Tulis _report.txt dan daftar efek (.csv) di folder hasil, juga ringkasan batch. Laporan berisi langkah "
+    "memasang font dan plugin di komputer lain.":
+        "Write _report.txt and the effect list (.csv) into the output folder, plus the batch summary. The report "
+        "explains how to install the fonts and plugins on the other computer.",
+    'File laporan sedang dimatikan. Centang "File laporan" di Opsi.':
+        'Report files are turned off. Tick "Report files" under Options.',
+    "\n\n%d error, lihat tab Log.": "\n\n%d error(s), see the Log tab.",
+    "jangan tulis file laporan (_report.txt, daftar efek .csv, ringkasan batch)":
+        "don't write report files (_report.txt, effect list .csv, batch summary)",
 }

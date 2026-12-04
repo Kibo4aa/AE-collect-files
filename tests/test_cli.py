@@ -23,6 +23,15 @@ def test_cli_list_analyze_collect(tmp_path: Path, capsys, monkeypatch):
     dest = tmp_path / "hasil"
     assert cli.main(["collect", str(proj), "-o", str(dest), "--comp", "Main", "--reduce"]) == 0
     assert (dest / "Proyek Saya_Collected" / "Proyek Saya.aep").is_file()
+    assert (dest / "Proyek Saya_Collected" / "Proyek Saya_report.txt").is_file()
+    assert "Laporan:" in capsys.readouterr().out
+
+    # --no-report: tidak ada file laporan
+    assert cli.main(["collect", str(proj), "-o", str(tmp_path / "tanpa"), "--all", "--no-report"]) == 0
+    out_dir = tmp_path / "tanpa" / "Proyek Saya_Collected"
+    assert (out_dir / "Proyek Saya.aep").is_file()
+    assert not list(out_dir.glob("*.txt")) and not list(out_dir.glob("*.csv"))
+    assert "Laporan:" not in capsys.readouterr().out
 
 
 def test_cli_unknown_comp(tmp_path: Path):
@@ -55,3 +64,10 @@ def test_cli_collect_many(tmp_path: Path, capsys, monkeypatch):
 
     rc = cli.main(["collect", str(tmp_path / "A"), "-o", str(tmp_path / "hasil2")])
     assert rc == 0                                # folder saja, semua berhasil
+
+    # banyak project + --no-report: tanpa ringkasan batch
+    capsys.readouterr()
+    rc = cli.main(["collect", str(p1), str(tmp_path / "B"), "-o", str(tmp_path / "hasil3"), "--no-report"])
+    assert rc == 0
+    assert "Ringkasan:" not in capsys.readouterr().out
+    assert not list((tmp_path / "hasil3").rglob("*.txt"))

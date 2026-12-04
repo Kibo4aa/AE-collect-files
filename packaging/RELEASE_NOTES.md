@@ -1,5 +1,11 @@
 Collect Files for After Effects **without opening After Effects**: the footage, fonts and plugin files a project actually uses are gathered into one folder.
 
+### What's new in 1.4.0
+
+- **Report files can be turned off.** New option **Report files** under **Options**, on by default. Untick it to collect without `<project>_report.txt`, the effect list (`.csv`) and the batch summary, so the output folder holds only the project and the collected files. The choice is remembered.
+- Without a report, any errors from a collect are listed in the **Log** tab.
+- Command line: `collect --no-report`. The After Effects script (`jsx\CollectFilesPlus.jsx`) has the same option in its dialog.
+
 ### What's new in 1.3.0
 
 - **Batch is its own mode.** Switch between **Single project** and **Many projects (batch)** at the top. The batch list no longer sits between the project tabs (Plugins, Fonts, Footage, All effects); in batch mode you see the project list, the collect options and the Log.

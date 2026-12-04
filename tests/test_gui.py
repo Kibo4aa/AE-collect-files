@@ -536,6 +536,53 @@ def test_gui_batch_context_menu_and_progress(gui, tmp_path, monkeypatch):
     assert app.ctx_menu.entry("Buka laporan")["state"] == "disabled"   # belum di-collect lagi
 
 
+def test_gui_report_files_option(gui, tmp_path, monkeypatch):
+    """Opsi "File laporan" dimatikan: tanpa _report.txt/.csv/ringkasan batch, pilihan diingat."""
+    gui, mods = gui
+    from collect_files_plus import collector
+    env = env_for(tmp_path)
+    monkeypatch.setattr(collector, "Environment", lambda: env)
+    root = mods["tkinter"].Tk()
+    app = gui.App(root)
+    assert app.opt_report.get() is True                                  # bawaan: laporan ditulis
+    box = [w for w in _widgets(root) if type(w).__name__ == "Checkbutton" and w.kw["text"] == "File laporan"]
+    assert len(box) == 2 and "_report.txt" in box[0].tooltip.text
+
+    # dianalisa saat opsi masih menyala, dimatikan sebelum Collect (analisa dipakai ulang)
+    app.var_aep.set(str(make_fx_project(tmp_path)))
+    app.load_project()
+    _finish(app)
+    app.start_analyze()
+    _finish(app)
+    app.var_dest.set(str(tmp_path / "out"))
+    app.opt_report.set(False)
+    assert app.analysis_key == app.options_key(app.current_options())   # tidak perlu analisa ulang
+    app.start_collect()
+    _finish(app)
+    res = app.result
+    assert res is not None and res.report is None and res.csv is None
+    assert not [f for f in files_under(res.dest_root) if f.endswith((".txt", ".csv"))]
+    assert gui.load_settings()["report"] is False
+    app.open_last_report()
+    assert "File laporan sedang dimatikan" in mods["tkinter.messagebox"].log[-1][1]
+
+    # batch: tanpa ringkasan, menu "Buka laporan" mati
+    app.add_batch_paths([str(make_project(tmp_path / "A"))])
+    _scanned(app)
+    app.start_batch()
+    _finish(app)
+    assert app.batch_run.summary is None and app.last_report is None
+    assert not list((tmp_path / "out").rglob("*.txt"))
+    event = type("E", (), {"x": 1, "y": 1, "x_root": 5, "y_root": 5})()
+    app.batch_tree.tree.row_at = app.batch_entries[0].iid
+    app._batch_menu(event)
+    assert app.ctx_menu.entry("Buka folder hasil")["state"] == "normal"
+    assert app.ctx_menu.entry("Buka laporan")["state"] == "disabled"
+
+    app2 = gui.App(mods["tkinter"].Tk())                                  # dibuka lagi: tetap mati
+    assert app2.opt_report.get() is False
+
+
 def test_gui_batch_buttons_analyze_all_and_details(gui, tmp_path, monkeypatch):
     """Di tab Batch tombol bawah menjadi "Analisa semua" / "Collect semua" (tidak ada tombol Collect kedua)."""
     gui, mods = gui
@@ -628,9 +675,9 @@ def test_gui_clean_layout(gui, tmp_path, monkeypatch):
     assert app.nb.tab_texts() == ["Comp & opsi", "Plugin", "Font", "Footage", "Semua efek", "Batch", "Log"]
     checks = [w for w in _widgets(root) if type(w).__name__ == "Checkbutton"]
     names = ["Footage", "Font", "Plugin", "Reduce Project", "Lewati efek yang dimatikan",
-             "File pendukung plugin", "Preset animasi (.ffx)"]
+             "File pendukung plugin", "Preset animasi (.ffx)", "File laporan"]
     assert [w.kw["text"] for w in checks] == names * 2         # panel opsi di mode satu project + batch
-    assert checks[0].kw["variable"] is checks[7].kw["variable"]   # centangnya sama
+    assert checks[0].kw["variable"] is checks[8].kw["variable"]   # centangnya sama
     boxes = {w.kw["text"]: w for w in checks}
     assert all("\n" not in t for t in boxes)                       # tidak ada lagi label 2 baris
     assert "relink" in boxes["Footage"].tooltip.text and "Adobe Fonts" in boxes["Font"].tooltip.text

@@ -61,6 +61,9 @@ WHAT IS IN THE OUTPUT FOLDER
 In the report and the batch summary:
   [OK] = done    [!] = check this    [i] = information
 
+Don't need the report? Untick Options > Report files: the report, the
+effect list (.csv) and the batch summary are not written.
+
 
 ON THE OTHER COMPUTER
 ---------------------

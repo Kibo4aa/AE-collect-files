@@ -509,6 +509,8 @@ TIP_REDUCE = N_("Buang comp dan footage yang tidak dipakai comp yang dicentang (
 TIP_SKIP_OFF = N_("Efek dengan ikon fx mati tidak dihitung, jadi pluginnya tidak ikut dicopy.")
 TIP_SUPPORT = N_("Ikut copy DLL dan file data di folder yang sama dengan file plugin.")
 TIP_PRESETS = N_("Ikut copy animation preset (.ffx) yang namanya sama dengan efek yang di-rename.")
+TIP_REPORT = N_("Tulis _report.txt dan daftar efek (.csv) di folder hasil, juga ringkasan batch. Laporan berisi "
+                "langkah memasang font dan plugin di komputer lain.")
 TIP_AUTO_SCOPE = N_("Comp yang dicentang otomatis saat project dibuka: comp di Render Queue. Kalau kosong, comp "
                     "yang aktif saat project disimpan. Kalau tidak ada, semua comp.")
 
@@ -573,6 +575,7 @@ class App:
         self.opt_skip_off = tk.BooleanVar(value=s.get("skip_disabled", True))
         self.opt_support = tk.BooleanVar(value=s.get("support_files", False))
         self.opt_presets = tk.BooleanVar(value=s.get("presets", False))
+        self.opt_report = tk.BooleanVar(value=s.get("report", True))
         self.var_mode = tk.StringVar(value="single")     # single / batch
         self.var_lang = tk.StringVar(value=get_language())
         self.var_theme = tk.StringVar(value=s.get("theme", "system"))
@@ -862,7 +865,8 @@ class App:
             (_("Opsi"), ((self.opt_reduce, N_("Reduce Project"), TIP_REDUCE),
                          (self.opt_skip_off, N_("Lewati efek yang dimatikan"), TIP_SKIP_OFF),
                          (self.opt_support, N_("File pendukung plugin"), TIP_SUPPORT),
-                         (self.opt_presets, N_("Preset animasi (.ffx)"), TIP_PRESETS))),
+                         (self.opt_presets, N_("Preset animasi (.ffx)"), TIP_PRESETS),
+                         (self.opt_report, N_("File laporan"), TIP_REPORT))),
         )
         for n, (title, items) in enumerate(groups):
             box = ttk.LabelFrame(parent, text=title, padding=(10, 4, 10, 6))
@@ -1169,6 +1173,7 @@ class App:
             skip_disabled=self.opt_skip_off.get(),
             support_files=self.opt_support.get(),
             presets=self.opt_presets.get(),
+            write_report=self.opt_report.get(),
         )
 
     @staticmethod
@@ -1209,6 +1214,7 @@ class App:
         if self.analysis is not None and self.analysis_key == self.options_key(opt):
             self._apply_plugin_checks()
             self.analysis.options.dest_dir = opt.dest_dir
+            self.analysis.options.write_report = opt.write_report   # tidak mengubah hasil analisa
             self._run("collect", self._job_collect, None)
         else:
             # opsi berubah sejak analisa terakhir: analisa ulang, centang plugin yang sudah diubah tetap dipakai
@@ -1221,6 +1227,8 @@ class App:
     def open_last_report(self) -> None:
         if self.last_report is not None and Path(self.last_report).is_file():
             open_folder(self.last_report)
+        elif not self.opt_report.get():
+            self._message("showinfo", _("File laporan sedang dimatikan. Centang \"File laporan\" di Opsi."))
         else:
             self._message("showinfo", _("Belum ada laporan. Jalankan Collect dulu."))
 
@@ -1752,6 +1760,7 @@ class App:
         self.batch_tree.tree.selection_set([iid])
         it = self._batch_item(iid)
         state = "normal" if it is not None and it.result is not None else "disabled"
+        report_state = state if state == "normal" and it.result.report is not None else "disabled"
         if self.ctx_menu is None:
             self.ctx_menu = self._new_menu()
             if not self.native_menus:
@@ -1764,7 +1773,8 @@ class App:
                          state="disabled" if self._busy_now(quiet=True) else "normal")
         menu.add_separator()
         menu.add_command(label=_("Buka folder hasil"), command=lambda: self.batch_open(e.iid), state=state)
-        menu.add_command(label=_("Buka laporan"), command=lambda: self.batch_open(e.iid, report=True), state=state)
+        menu.add_command(label=_("Buka laporan"), command=lambda: self.batch_open(e.iid, report=True),
+                         state=report_state)
         menu.add_separator()
         menu.add_command(label=_("Hapus dari daftar"), command=self.batch_remove_selected)
         try:
@@ -2064,9 +2074,14 @@ class App:
             msg = _("Selesai.\n\nHasil: %s") % payload.dest_root
             if not payload.saved_ok:
                 msg += _("\n\nPERHATIAN: %s\nPakai project di folder (Backup).") % payload.validation_error
-            if payload.errors:
+            if payload.errors and payload.report is not None:
                 msg += _("\n\n%d error, lihat laporan.") % len(payload.errors)
+            elif payload.errors:
+                msg += _("\n\n%d error, lihat tab Log.") % len(payload.errors)
             self._log(msg)
+            if payload.report is None:           # tanpa file laporan: rincian error ada di Log
+                for err in payload.errors:
+                    self._log("  " + err)
             self.var_status.set(_("Selesai: %s") % payload.dest_root)
             if self._message("askyesno", msg + _("\n\nBuka folder hasil?")):
                 open_folder(payload.dest_root)
@@ -2209,6 +2224,7 @@ class App:
         s["skip_disabled"] = self.opt_skip_off.get()
         s["support_files"] = self.opt_support.get()
         s["presets"] = self.opt_presets.get()
+        s["report"] = self.opt_report.get()
         s["check_updates"] = self.var_auto_update.get()
         s["theme"] = self.var_theme.get()
         try:

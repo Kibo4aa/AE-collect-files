@@ -133,6 +133,19 @@ def test_per_project_comp_selection(tmp_path: Path):
     assert run2.items[0].scope == "semua comp (3)"
 
 
+def test_collect_many_without_report_files(tmp_path: Path):
+    """Opsi "File laporan" mati: tidak ada ringkasan batch dan tidak ada _report.txt/.csv."""
+    p1 = make_project(tmp_path / "A")
+    p2 = make_fx_project(tmp_path / "B")
+    dest = tmp_path / "out"
+    run = collect_many([p1, p2], Options(dest_dir=dest, write_report=False), "all", env=env_for(tmp_path))
+    assert [it.status for it in run.items] == ["catatan", "catatan"]
+    assert run.summary is None
+    assert all(it.result.report is None and it.result.csv is None for it in run.items)
+    leftovers = [f for f in files_under(dest) if f.endswith((".txt", ".csv"))]
+    assert leftovers == []
+
+
 def test_note_counts_guesses():
     """Plugin perkiraan: setelah collect = "tidak dicopy", saat analisa saja = "perlu dicek"."""
     from types import SimpleNamespace

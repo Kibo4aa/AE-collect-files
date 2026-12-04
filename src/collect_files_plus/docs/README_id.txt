@@ -61,6 +61,9 @@ ISI FOLDER HASIL
 Di laporan dan ringkasan batch:
   [OK] = beres    [!] = perlu dicek    [i] = info
 
+Tidak perlu laporan? Hapus centang Opsi > File laporan: laporan, daftar
+efek (.csv), dan ringkasan batch tidak ditulis.
+
 
 DI KOMPUTER LAIN
 ----------------

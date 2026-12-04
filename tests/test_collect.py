@@ -65,6 +65,23 @@ def test_all_comps_collects_everything(tmp_path: Path):
     assert len(AepProject(res.project_out).comps) == 3
 
 
+def test_report_files_can_be_turned_off(tmp_path: Path):
+    """Opsi "File laporan" mati: _report.txt dan daftar efek .csv tidak ditulis, sisanya tetap."""
+    from helpers import make_fx_project
+    aep = AepProject(make_fx_project(tmp_path))
+    an = analyze(aep, Options(dest_dir=tmp_path / "on"), env_for(tmp_path))
+    res = collect(an)
+    assert res.report is not None and res.report.is_file()
+    assert res.csv is not None and res.csv.is_file()
+
+    an = analyze(aep, Options(dest_dir=tmp_path / "off", write_report=False), env_for(tmp_path))
+    res = collect(an)
+    assert res.report is None and res.csv is None
+    files = files_under(res.dest_root)
+    assert not [f for f in files if f.endswith((".txt", ".csv"))], files
+    assert res.project_out is not None and res.project_out.is_file()
+
+
 def test_second_run_uses_new_folder(tmp_path: Path):
     proj = make_project(tmp_path)
     for expected in ("Proyek Saya_Collected", "Proyek Saya_Collected (2)"):

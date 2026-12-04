@@ -17,6 +17,7 @@
       <project>_report.txt        laporan lengkap + cara pasang di komputer lain.
       <project>_daftar_efek.csv   SEMUA efek di project, per comp & layer
                                   (bisa dibuka di Excel).
+                                  Dua file ini bisa dimatikan: "Tulis file laporan".
 
     Cara pakai : File > Scripts > Run Script File...  lalu pilih file ini.
     Wajib aktif: Preferences > Scripting & Expressions >
@@ -2617,6 +2618,7 @@
         var pnl2 = dlg.add("panel", undefined, "Setelah selesai");
         pnl2.alignChildren = "left";
         pnl2.margins = 14;
+        var cbReport = pnl2.add("checkbox", undefined, "Tulis file laporan (_report.txt dan daftar efek .csv)");
         var cbReopen = pnl2.add("checkbox", undefined, "Buka lagi project asli (bukan salinan hasil collect)");
 
         cbFoot.value = getSetting("footage", "1") === "1";
@@ -2627,6 +2629,7 @@
         cbSupport.value = getSetting("support4", "0") === "1";
         cbPresets.value = getSetting("presets4", "0") === "1";
         cbReduce.value = getSetting("reduce4", "0") === "1";
+        cbReport.value = getSetting("report", "1") === "1";
         cbReopen.value = getSetting("reopen", "0") === "1";
 
         var defIndex = 2;
@@ -2714,6 +2717,7 @@
             preview: cbPlug.value && cbPreview.value,
             support: cbPlug.value && cbSupport.value,
             presets: cbPlug.value && cbPresets.value,
+            report: cbReport.value,
             reopen: cbFoot.value && cbReopen.value
         };
         saveSetting("lastFolder", opt.dest.fsName);
@@ -2725,6 +2729,7 @@
         saveSetting("support4", cbSupport.value ? "1" : "0");
         saveSetting("presets4", cbPresets.value ? "1" : "0");
         saveSetting("reduce4", cbReduce.value ? "1" : "0");
+        saveSetting("report", cbReport.value ? "1" : "0");
         saveSetting("reopen", cbReopen.value ? "1" : "0");
         return opt;
     }
@@ -2854,13 +2859,15 @@
             copyFile(originalFile, destRoot, false);
         }
 
-        var rep = childFile(destRoot, projName + "_report.txt");
-        writeText(rep, report.concat(howToUse()).join("\n"), false);
-
-        var csvFile = null;
-        if (csv.length > 1) {
-            csvFile = childFile(destRoot, projName + "_daftar_efek.csv");
-            if (!writeCsv(csvFile, csv)) { csvFile = null; }
+        // Laporan + CSV (bisa dimatikan: "Tulis file laporan").
+        var rep = null, csvFile = null;
+        if (opt.report) {
+            rep = childFile(destRoot, projName + "_report.txt");
+            writeText(rep, report.concat(howToUse()).join("\n"), false);
+            if (csv.length > 1) {
+                csvFile = childFile(destRoot, projName + "_daftar_efek.csv");
+                if (!writeCsv(csvFile, csv)) { csvFile = null; }
+            }
         }
 
         progressClose();
@@ -2882,7 +2889,7 @@
                 rPlug.notFound + " tidak ketemu, " + rPlug.notInstalled + " tidak terinstall\n";
             if (rPlug.presets) { msg += "Animation preset: " + rPlug.presets + " tercopy\n"; }
         }
-        msg += "\nDetail & cara pakai ada di " + dname(rep) + ".";
+        if (rep) { msg += "\nDetail & cara pakai ada di " + dname(rep) + "."; }
         if (csvFile) { msg += "\nDaftar semua efek: " + dname(csvFile) + "."; }
         if (opt.footage && !opt.reopen) {
             msg += "\n\nProject yang terbuka sekarang adalah SALINAN hasil collect.";

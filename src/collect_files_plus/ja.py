@@ -564,4 +564,15 @@ JA = {
     "Comp yang dicentang tidak ada lagi di project ini.": "チェックしたコンポはこのプロジェクトにもうありません。",
     "Comp yang dicentang otomatis saat project dibuka: comp di Render Queue. Kalau kosong, comp yang aktif saat project disimpan. Kalau tidak ada, semua comp.":
         "プロジェクトを開いたときに自動でチェックされるコンポ: レンダーキューのコンポ。空の場合はプロジェクト保存時のアクティブなコンポ、それもない場合はすべてのコンポ。",
+    # --- 1.4.0: opsi File laporan
+    "File laporan": "レポートファイル",
+    "Tulis _report.txt dan daftar efek (.csv) di folder hasil, juga ringkasan batch. Laporan berisi langkah "
+    "memasang font dan plugin di komputer lain.":
+        "出力フォルダーに _report.txt とエフェクト一覧 (.csv) を書き出します (バッチでは概要も)。レポートには"
+        "別のパソコンでフォントとプラグインを入れる手順が載っています。",
+    'File laporan sedang dimatikan. Centang "File laporan" di Opsi.':
+        "レポートファイルはオフになっています。「オプション」の「レポートファイル」をオンにしてください。",
+    "\n\n%d error, lihat tab Log.": "\n\nエラー %d 件。「ログ」タブを確認してください。",
+    "jangan tulis file laporan (_report.txt, daftar efek .csv, ringkasan batch)":
+        "レポートファイルを書き出さない (_report.txt、エフェクト一覧 .csv、バッチの概要)",
 }

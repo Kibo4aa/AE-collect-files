@@ -342,10 +342,12 @@ def collect_many(paths: Sequence, options: Options, scope: str = "auto", comp_na
                  scopes: Optional[Sequence[Scope]] = None) -> BatchRun:
     """Collect setiap project ke ``options.dest_dir``. ``options.comp_ids`` diabaikan:
     comp tiap project dipilih dengan ``scope`` (lihat resolve_scope), atau per project lewat
-    ``scopes`` (mode atau daftar id comp; daftar kosong = project dilewati)."""
+    ``scopes`` (mode atau daftar id comp; daftar kosong = project dilewati).
+    Ringkasan batch tidak ditulis kalau ``options.write_report`` mati."""
     run = _run_many(paths, options, scope, comp_names, env, progress, cancel, on_item, include_guesses, True,
                     scopes)
-    if write_summary and any(it.status not in ("dibatalkan", "dilewati") for it in run.items):
+    if (write_summary and options.write_report
+            and any(it.status not in ("dibatalkan", "dilewati") for it in run.items)):
         try:
             run.summary = write_batch_summary(run)
         except OSError:

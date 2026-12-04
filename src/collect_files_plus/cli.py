@@ -76,6 +76,7 @@ def _options(args, dest: Path, comp_ids):
         skip_disabled=not args.include_disabled,
         support_files=args.support_files,
         presets=args.presets,
+        write_report=not getattr(args, "no_report", False),
     )
 
 
@@ -134,6 +135,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_col = sub.add_parser("collect", help=_("collect ke folder tujuan (bisa banyak project sekaligus)"))
     _add_common(p_col, multi=True)
     p_col.add_argument("-o", "--output", type=Path, required=True, help=_("folder tujuan"))
+    p_col.add_argument("--no-report", action="store_true",
+                       help=_("jangan tulis file laporan (_report.txt, daftar efek .csv, ringkasan batch)"))
 
     sub.add_parser("gui", help=_("buka jendela aplikasi"))
     sub.add_parser("update", help=_("cek versi terbaru di GitHub"))
