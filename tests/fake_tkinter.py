@@ -489,6 +489,13 @@ def build():
     filedialog.askopenfilename = lambda **kw: filedialog.next_open
     filedialog.askopenfilenames = lambda **kw: filedialog.next_open_many
     filedialog.askdirectory = lambda **kw: filedialog.next_dir
+    filedialog.next_save = ""
+    filedialog.save_kw = {}
+
+    def _asksave(**kw):
+        filedialog.save_kw = kw
+        return filedialog.next_save
+    filedialog.asksaveasfilename = _asksave
 
     messagebox.log = []
     messagebox.answer_yes = False          # jawaban untuk askyesno

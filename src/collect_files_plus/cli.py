@@ -6,6 +6,7 @@ Contoh:
     collect-files-plus collect project.aep -o D:/Hasil --comp "Main" --reduce
     collect-files-plus collect a.aep b.aep "D:/Folder Project" -o D:/Hasil     (banyak project)
     collect-files-plus --lang en analyze project.aep                            (output English)
+    collect-files-plus downgrade project.aep                                    (salinan untuk AE 2019)
 """
 
 from __future__ import annotations
@@ -77,6 +78,7 @@ def _options(args, dest: Path, comp_ids):
         support_files=args.support_files,
         presets=args.presets,
         write_report=not getattr(args, "no_report", False),
+        ae2019_copy=getattr(args, "ae2019", False),
     )
 
 
@@ -137,6 +139,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_col.add_argument("-o", "--output", type=Path, required=True, help=_("folder tujuan"))
     p_col.add_argument("--no-report", action="store_true",
                        help=_("jangan tulis file laporan (_report.txt, daftar efek .csv, ringkasan batch)"))
+    p_col.add_argument("--ae2019", action="store_true",
+                       help=_("tulis juga <nama>_AE2019.aep yang bisa dibuka After Effects 2019"))
+
+    p_dg = sub.add_parser("downgrade", help=_("salinan project yang bisa dibuka After Effects 2019"))
+    p_dg.add_argument("project", type=Path, help=_("file .aep dari After Effects 2020-2026"))
+    p_dg.add_argument("-o", "--output", type=Path,
+                      help=_("file hasil (bawaan: <nama>_AE2019.aep di folder yang sama)"))
 
     sub.add_parser("gui", help=_("buka jendela aplikasi"))
     sub.add_parser("update", help=_("cek versi terbaru di GitHub"))
@@ -147,6 +156,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return gui_main()
     if args.cmd == "update":
         return _check_update()
+    if args.cmd == "downgrade":
+        return _downgrade(args)
 
     from .collector import Cancelled, analyze, collect
     from .project import AepProject
@@ -202,6 +213,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(_("PERHATIAN: %s") % res.validation_error, file=sys.stderr)
         return 1
     return 0
+
+
+def _downgrade(args) -> int:
+    from .downgrade import DowngradeError, downgrade, summary_lines
+
+    if not args.project.is_file():
+        print(_("File tidak ditemukan: %s") % args.project, file=sys.stderr)
+        return 2
+    try:
+        res = downgrade(args.project, args.output, progress=_progress)
+    except DowngradeError as exc:
+        if sys.stderr.isatty():
+            sys.stderr.write("\n")
+        print(str(exc), file=sys.stderr)
+        return 1
+    if sys.stderr.isatty():
+        sys.stderr.write("\n")
+    print(_("Hasil: %s") % res.dst)
+    for line in summary_lines(res):
+        print(line)
+    return 0 if res.ok else 1
 
 
 def _check_update() -> int:

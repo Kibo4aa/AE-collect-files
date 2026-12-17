@@ -571,4 +571,73 @@ EN = {
     "\n\n%d error, lihat tab Log.": "\n\n%d error(s), see the Log tab.",
     "jangan tulis file laporan (_report.txt, daftar efek .csv, ringkasan batch)":
         "don't write report files (_report.txt, effect list .csv, batch summary)",
+    # --- 1.6.0: turunkan project ke After Effects 2019
+    "tulis juga <nama>_AE2019.aep yang bisa dibuka After Effects 2019":
+        "also write <name>_AE2019.aep, which opens in After Effects 2019",
+    "salinan project yang bisa dibuka After Effects 2019": "copy of a project that opens in After Effects 2019",
+    "file .aep dari After Effects 2020-2026": ".aep file from After Effects 2020-2026",
+    "file hasil (bawaan: <nama>_AE2019.aep di folder yang sama)":
+        "output file (default: <name>_AE2019.aep in the same folder)",
+    "Hasil: %s": "Output: %s",
+    "Membuat salinan untuk After Effects 2019...": "Making the copy for After Effects 2019...",
+    "Salinan AE 2019: susunan berbeda dari aslinya (%s)": "AE 2019 copy: structure differs from the original (%s)",
+    "Salinan AE 2019 gagal: %s": "AE 2019 copy failed: %s",
+    "Versi project tidak terbaca.": "The project version could not be read.",
+    "Ini bukan file project After Effects (.aep).": "This is not an After Effects project file (.aep).",
+    "Simpan dengan nama lain: file asli tidak boleh ditimpa.":
+        "Save under another name: the original file must not be overwritten.",
+    "Menurunkan ke After Effects 2019...": "Converting to After Effects 2019...",
+    "Memeriksa susunan comp dan layer...": "Checking comps and layers...",
+    "PERHATIAN: susunan hasil berbeda dari aslinya:": "WARNING: the result differs from the original:",
+    "Diabaikan di After Effects 2019:": "Ignored in After Effects 2019:",
+    "File .aep rusak atau tidak lengkap.": "The .aep file is damaged or incomplete.",
+    "Taper di %d stroke shape (fitur AE 2020): diabaikan, garis tampil rata.":
+        "Taper on %d shape stroke(s) (AE 2020 feature): ignored, the stroke keeps an even width.",
+    "Wave di %d stroke shape (fitur AE 2020): diabaikan.": "Wave on %d shape stroke(s) (AE 2020 feature): ignored.",
+    "Track matte dari layer yang tidak tepat di atasnya (fitur AE 2023) di %d layer: matte-nya dilepas, layer "
+    "tampil tanpa matte. %s":
+        "Track matte from a layer that is not directly above (AE 2023 feature) on %d layer(s): the matte is "
+        "removed, the layer shows without it. %s",
+    "Layer model 3D (fitur AE 2024), %d layer: jadi shape layer kosong, tidak terlihat. %s":
+        "3D model layer (AE 2024 feature), %d layer(s): becomes an empty shape layer, not visible. %s",
+    "Layer parametric mesh (fitur AE 2026), %d layer: jadi shape layer kosong, tidak terlihat. %s":
+        "Parametric mesh layer (AE 2026 feature), %d layer(s): becomes an empty shape layer, not visible. %s",
+    "Environment light (fitur AE 2024), %d layer: jadi ambient light. %s":
+        "Environment light (AE 2024 feature), %d layer(s): becomes an ambient light. %s",
+    "Renderer Advanced 3D (fitur AE 2024) di %d comp: diganti Classic 3D. %s":
+        "Advanced 3D renderer (AE 2024 feature) in %d comp(s): changed to Classic 3D. %s",
+    " (+%d lagi)": " (+%d more)",
+    "Daftar item berbeda (%d -> %d item).": "The item list differs (%d -> %d items).",
+    "Project ini dari After Effects %s, lebih baru dari yang didukung (sampai 2026).":
+        "This project is from After Effects %s, newer than supported (up to 2026).",
+    "Project ini (After Effects %s) sudah bisa dibuka di After Effects 2019.":
+        "This project (After Effects %s) already opens in After Effects 2019.",
+    "Susunan sama dengan aslinya: %d comp, %d layer.": "Same structure as the original: %d comps, %d layers.",
+    "%s, layer %d": "%s, layer %d",
+    "Comp hilang: %s": "Comp missing: %s",
+    "Project asli tidak bisa dibaca untuk dibandingkan: %s": "The original project could not be read for the check: %s",
+    "Hasil tidak bisa dibaca: %s": "The result could not be read: %s",
+    "Comp berbeda: %s": "Comp differs: %s",
+    "Simpan juga <nama>_AE2019.aep di folder hasil: salinan project yang bisa dibuka After Effects 2019. Susunan "
+    "comp dan layer sama; fitur yang belum ada di AE 2019 (mis. Taper) diabaikan.":
+        "Also save <name>_AE2019.aep in the output folder: a copy of the project that opens in After Effects 2019. "
+        "Comps and layers stay the same; features AE 2019 does not have (e.g. Taper) are ignored.",
+    "Salinan untuk After Effects 2019 tersimpan:\n%s\n\nDari After Effects %s.":
+        "Copy for After Effects 2019 saved:\n%s\n\nFrom After Effects %s.",
+    "\n\nTampilkan file-nya?": "\n\nShow the file?",
+    "Turunkan project ke AE 2019...": "Convert project to AE 2019...",
+    "Pilih project yang akan diturunkan ke After Effects 2019": "Choose the project to convert to After Effects 2019",
+    "Simpan salinan untuk After Effects 2019": "Save the copy for After Effects 2019",
+    "Diturunkan ke After Effects 2019: %s -> %s": "Converted to After Effects 2019: %s -> %s",
+    "Salinan untuk After Effects 2019 tersimpan: %s": "Copy for After Effects 2019 saved: %s",
+    "Salinan untuk AE 2019": "Copy for AE 2019",
+    "\nSalinan untuk After Effects 2019: %s": "\nCopy for After Effects 2019: %s",
+    "\nSalinan untuk After Effects 2019 tidak dibuat: %s": "\nCopy for After Effects 2019 not made: %s",
+    "Lihat [ERROR] di bagian RINCIAN.": "See [ERROR] under DETAILS.",
+    "Salinan untuk After Effects 2019: %s (%d comp, %d layer, susunan sama dengan aslinya).":
+        "Copy for After Effects 2019: %s (%d comps, %d layers, same structure as the original).",
+    "Salinan untuk After Effects 2019: %s, susunannya berbeda dari aslinya.":
+        "Copy for After Effects 2019: %s, its structure differs from the original.",
+    "Diabaikan di After Effects 2019: %s": "Ignored in After Effects 2019: %s",
+    "Salinan untuk After Effects 2019 tidak dibuat: %s": "Copy for After Effects 2019 not made: %s",
 }

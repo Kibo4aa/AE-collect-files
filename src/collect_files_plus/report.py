@@ -195,6 +195,18 @@ def summary_lines(an: "Analysis", res: Optional["Result"] = None) -> List[str]:
         _item(L, "[i]", _("Cadangan project asli (belum diubah): (Backup)/%s") % res.backup.name)
     elif done and res.project_out is not None:
         _item(L, "[OK]", _("Project: %s (salinan project asli, tidak ada yang perlu diubah).") % res.project_out.name)
+    if done and res.ae2019 is not None:
+        d = res.ae2019
+        if d.ok:
+            _item(L, "[OK]", _("Salinan untuk After Effects 2019: %s (%d comp, %d layer, susunan sama dengan aslinya).")
+                  % (d.dst.name, d.comps, d.layers))
+        else:
+            _item(L, "[!]", _("Salinan untuk After Effects 2019: %s, susunannya berbeda dari aslinya.") % d.dst.name,
+                  _("Lihat [ERROR] di bagian RINCIAN."))
+        for note in d.ignored:
+            _item(L, "[i]", _("Diabaikan di After Effects 2019: %s") % note)
+    elif done and res.ae2019_note:
+        _item(L, "[i]", _("Salinan untuk After Effects 2019 tidak dibuat: %s") % res.ae2019_note)
     if done and res.errors:
         _item(L, "[!]", _("%d error saat collect, lihat [ERROR] di bagian RINCIAN.") % len(res.errors))
 

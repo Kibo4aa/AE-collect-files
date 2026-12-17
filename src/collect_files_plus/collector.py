@@ -8,7 +8,7 @@ import shutil
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Sequence, Tuple
 
 from py_aep.models.items.composition import CompItem
 
@@ -29,6 +29,9 @@ from .plugins import (
     save_entry_cache,
 )
 from .project import AepProject, EffectGroup, FootageRef, sequence_frames
+
+if TYPE_CHECKING:
+    from .downgrade import Downgraded
 
 ProgressFn = Callable[[str], None]
 
@@ -55,6 +58,7 @@ class Options:
     support_files: bool = False
     presets: bool = False
     write_report: bool = True              # _report.txt, daftar efek .csv, ringkasan batch
+    ae2019_copy: bool = False              # tulis juga <nama>_AE2019.aep (lihat downgrade.py)
 
 
 @dataclass
@@ -202,6 +206,8 @@ class Result:
     saved_ok: bool = True
     validation_error: str = ""
     errors: List[str] = field(default_factory=list)
+    ae2019: Optional["Downgraded"] = None  # salinan untuk After Effects 2019 (opsi ae2019_copy)
+    ae2019_note: str = ""                  # kenapa salinan itu tidak dibuat
 
 
 # ------------------------------------------------------------- helper
@@ -739,6 +745,20 @@ def collect(an: Analysis, progress: Optional[ProgressFn] = None,
             res.validation_error = _("Gagal menyimpan project: %s") % exc
     else:
         res.project_out = copy_file(aep.path, dest_root)
+
+    # 6b. salinan untuk After Effects 2019 (dari project hasil collect, sudah di-relink)
+    if opt.ae2019_copy and res.project_out is not None and res.saved_ok:
+        from .downgrade import DowngradeError, default_name, downgrade
+        _tick(progress, _("Membuat salinan untuk After Effects 2019..."), cancel)
+        try:
+            res.ae2019 = downgrade(res.project_out, dest_root / default_name(res.project_out))
+            if not res.ae2019.ok:
+                res.errors.append(_("Salinan AE 2019: susunan berbeda dari aslinya (%s)")
+                                  % "; ".join(res.ae2019.mismatches))
+        except DowngradeError as exc:
+            res.ae2019_note = str(exc)
+        except Exception as exc:  # noqa: BLE001
+            res.errors.append(_("Salinan AE 2019 gagal: %s") % exc)
 
     # 7. laporan + CSV (bisa dimatikan: opsi "File laporan")
     if not opt.write_report:

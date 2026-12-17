@@ -347,7 +347,8 @@ def test_gui_menus_help_and_theme(gui, tmp_path, monkeypatch):
     assert [e["label"] for e in app.menubar.entries] == ["File", "Pengaturan", "Bantuan"]
     m_file = _menu_with(app, "Buka project...")
     assert m_file.labels() == ["Buka project...", "Tambah project ke Batch...", "Tambah folder ke Batch...",
-                               "Buka folder hasil", "Buka laporan terakhir", "Keluar"]
+                               "Buka folder hasil", "Buka laporan terakhir", "Turunkan project ke AE 2019...",
+                               "Keluar"]
     m_file.invoke("Buka laporan terakhir")                       # belum ada laporan
     assert "Belum ada laporan" in mods["tkinter.messagebox"].log[-1][1]
 
@@ -583,6 +584,60 @@ def test_gui_report_files_option(gui, tmp_path, monkeypatch):
     assert app2.opt_report.get() is False
 
 
+def test_gui_downgrade(gui, tmp_path, monkeypatch):
+    """File > Turunkan project ke AE 2019, dan opsi "Salinan untuk AE 2019" saat Collect."""
+    gui, mods = gui
+    from collect_files_plus import collector, downgrade
+    env = env_for(tmp_path)
+    monkeypatch.setattr(collector, "Environment", lambda: env)
+    shown = []
+    monkeypatch.setattr(gui, "reveal", lambda p: shown.append(p))
+    fd, mb = mods["tkinter.filedialog"], mods["tkinter.messagebox"]
+    root = mods["tkinter"].Tk()
+    app = gui.App(root)
+    assert app.opt_ae2019.get() is False                                 # bawaan: mati
+    box = [w for w in _widgets(root) if type(w).__name__ == "Checkbutton" and w.kw["text"] == "Salinan untuk AE 2019"]
+    assert len(box) == 2 and "AE 2019" in box[0].tooltip.text
+
+    proj = make_project(tmp_path)
+    fd.next_open = str(proj)
+    fd.next_save = str(tmp_path / "turun" / "Untuk 2019.aep")
+    mb.answer_yes = True
+    _menu_with(app, "Turunkan project ke AE 2019...").invoke("Turunkan project ke AE 2019...")
+    assert fd.save_kw["initialfile"] == "Proyek Saya_AE2019.aep"
+    _finish(app)
+    assert (tmp_path / "turun" / "Untuk 2019.aep").is_file()
+    kind, msg = mb.log[-1]
+    assert kind == "askyesno" and "Salinan untuk After Effects 2019 tersimpan" in msg and "3 comp" in msg
+    assert shown == [tmp_path / "turun" / "Untuk 2019.aep"]
+
+    # project yang sudah format AE 2019: hanya pemberitahuan
+    from helpers import DATA
+    fd.next_open = str(DATA / "Layer-01.aep")
+    fd.next_save = str(tmp_path / "turun" / "x.aep")
+    app.start_downgrade()
+    _finish(app)
+    assert mb.log[-1][0] == "showinfo" and "sudah bisa dibuka" in mb.log[-1][1]
+    fd.next_save = ""                                                    # dibatalkan di dialog simpan
+    app.start_downgrade()
+    assert app.worker is None or not app.worker.is_alive()
+
+    # opsi collect
+    app.var_aep.set(str(proj))
+    app.load_project()
+    _finish(app)
+    app.var_dest.set(str(tmp_path / "out"))
+    app.opt_ae2019.set(True)
+    mb.answer_yes = False
+    app.start_collect()
+    _finish(app)
+    res = app.result
+    assert res.ae2019 is not None and (res.dest_root / "Proyek Saya_AE2019.aep").is_file()
+    assert "Salinan untuk After Effects 2019: Proyek Saya_AE2019.aep" in mb.log[-1][1]
+    assert gui.load_settings()["ae2019"] is True
+    assert downgrade.read_version(res.ae2019.dst.read_bytes())[:2] == (93, 4)
+
+
 def test_gui_batch_buttons_analyze_all_and_details(gui, tmp_path, monkeypatch):
     """Di tab Batch tombol bawah menjadi "Analisa semua" / "Collect semua" (tidak ada tombol Collect kedua)."""
     gui, mods = gui
@@ -675,9 +730,9 @@ def test_gui_clean_layout(gui, tmp_path, monkeypatch):
     assert app.nb.tab_texts() == ["Comp & opsi", "Plugin", "Font", "Footage", "Semua efek", "Batch", "Log"]
     checks = [w for w in _widgets(root) if type(w).__name__ == "Checkbutton"]
     names = ["Footage", "Font", "Plugin", "Reduce Project", "Lewati efek yang dimatikan",
-             "File pendukung plugin", "Preset animasi (.ffx)", "File laporan"]
+             "File pendukung plugin", "Preset animasi (.ffx)", "File laporan", "Salinan untuk AE 2019"]
     assert [w.kw["text"] for w in checks] == names * 2         # panel opsi di mode satu project + batch
-    assert checks[0].kw["variable"] is checks[8].kw["variable"]   # centangnya sama
+    assert checks[0].kw["variable"] is checks[len(names)].kw["variable"]   # centangnya sama
     boxes = {w.kw["text"]: w for w in checks}
     assert all("\n" not in t for t in boxes)                       # tidak ada lagi label 2 baris
     assert "relink" in boxes["Footage"].tooltip.text and "Adobe Fonts" in boxes["Font"].tooltip.text

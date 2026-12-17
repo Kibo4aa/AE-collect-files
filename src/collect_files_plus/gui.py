@@ -512,6 +512,8 @@ TIP_SUPPORT = N_("Ikut copy DLL dan file data di folder yang sama dengan file pl
 TIP_PRESETS = N_("Ikut copy animation preset (.ffx) yang namanya sama dengan efek yang di-rename.")
 TIP_REPORT = N_("Tulis _report.txt dan daftar efek (.csv) di folder hasil, juga ringkasan batch. Laporan berisi "
                 "langkah memasang font dan plugin di komputer lain.")
+TIP_AE2019 = N_("Simpan juga <nama>_AE2019.aep di folder hasil: salinan project yang bisa dibuka After Effects "
+                "2019. Susunan comp dan layer sama; fitur yang belum ada di AE 2019 (mis. Taper) diabaikan.")
 TIP_AUTO_SCOPE = N_("Comp yang dicentang otomatis saat project dibuka: comp di Render Queue. Kalau kosong, comp "
                     "yang aktif saat project disimpan. Kalau tidak ada, semua comp.")
 
@@ -577,6 +579,7 @@ class App:
         self.opt_support = tk.BooleanVar(value=s.get("support_files", False))
         self.opt_presets = tk.BooleanVar(value=s.get("presets", False))
         self.opt_report = tk.BooleanVar(value=s.get("report", True))
+        self.opt_ae2019 = tk.BooleanVar(value=s.get("ae2019", False))
         self.var_mode = tk.StringVar(value="single")     # single / batch
         self.var_lang = tk.StringVar(value=get_language())
         self.var_theme = tk.StringVar(value=s.get("theme", "system"))
@@ -867,7 +870,8 @@ class App:
                          (self.opt_skip_off, N_("Lewati efek yang dimatikan"), TIP_SKIP_OFF),
                          (self.opt_support, N_("File pendukung plugin"), TIP_SUPPORT),
                          (self.opt_presets, N_("Preset animasi (.ffx)"), TIP_PRESETS),
-                         (self.opt_report, N_("File laporan"), TIP_REPORT))),
+                         (self.opt_report, N_("File laporan"), TIP_REPORT),
+                         (self.opt_ae2019, N_("Salinan untuk AE 2019"), TIP_AE2019))),
         )
         for n, (title, items) in enumerate(groups):
             box = ttk.LabelFrame(parent, text=title, padding=(10, 4, 10, 6))
@@ -959,6 +963,8 @@ class App:
         m_file.add_separator()
         m_file.add_command(label=_("Buka folder hasil"), command=self.open_result)
         m_file.add_command(label=_("Buka laporan terakhir"), command=self.open_last_report)
+        m_file.add_separator()
+        m_file.add_command(label=_("Turunkan project ke AE 2019..."), command=self.start_downgrade)
         m_file.add_separator()
         m_file.add_command(label=_("Keluar"), command=self.on_close)
         bar.add_cascade(label=_("File"), menu=m_file)
@@ -1175,6 +1181,7 @@ class App:
             support_files=self.opt_support.get(),
             presets=self.opt_presets.get(),
             write_report=self.opt_report.get(),
+            ae2019_copy=self.opt_ae2019.get(),
         )
 
     @staticmethod
@@ -1216,10 +1223,43 @@ class App:
             self._apply_plugin_checks()
             self.analysis.options.dest_dir = opt.dest_dir
             self.analysis.options.write_report = opt.write_report   # tidak mengubah hasil analisa
+            self.analysis.options.ae2019_copy = opt.ae2019_copy
             self._run("collect", self._job_collect, None)
         else:
             # opsi berubah sejak analisa terakhir: analisa ulang, centang plugin yang sudah diubah tetap dipakai
             self._run("collect", self._job_collect, (opt, self._plugin_choices()))
+
+    def start_downgrade(self) -> None:
+        """File > Turunkan project ke AE 2019: pilih .aep, pilih nama hasil, lalu konversi."""
+        if self._busy_now():
+            return
+        from .downgrade import default_name
+        current = self.var_aep.get().strip()
+        start = str(Path(current).parent) if current else (self.settings.get("aep_dir") or str(Path.home()))
+        src = filedialog.askopenfilename(
+            title=_("Pilih project yang akan diturunkan ke After Effects 2019"), initialdir=start,
+            initialfile=Path(current).name if current else "",
+            filetypes=[(_("Project After Effects"), "*.aep"), (_("Semua file"), "*.*")])
+        if not src:
+            return
+        dst = filedialog.asksaveasfilename(
+            title=_("Simpan salinan untuk After Effects 2019"), initialdir=str(Path(src).parent),
+            initialfile=default_name(Path(src)), defaultextension=".aep",
+            filetypes=[(_("Project After Effects"), "*.aep")])
+        if not dst:
+            return
+        if Path(dst).resolve() == Path(src).resolve():
+            self._message("showwarning", _("Simpan dengan nama lain: file asli tidak boleh ditimpa."))
+            return
+        self._run("downgrade", self._job_downgrade, (Path(src), Path(dst)))
+
+    def _job_downgrade(self, arg):
+        from .downgrade import DowngradeError, downgrade
+        src, dst = arg
+        try:
+            return downgrade(src, dst, progress=self._progress)
+        except DowngradeError as exc:
+            return str(exc)
 
     def open_result(self) -> None:
         if self.last_folder is not None:
@@ -2067,12 +2107,20 @@ class App:
             self.var_status.set(_("Batch selesai: %s") % run.headline())
             if self._message("askyesno", msg + _("\n\nBuka folder tujuan?")):
                 open_folder(run.dest)
+        elif kind == "downgrade":
+            self._done_downgrade(payload)
         elif kind == "collect":
             self.result = payload
             self.last_folder = payload.dest_root
             self.last_report = payload.report
             self._layout_bottom()
             msg = _("Selesai.\n\nHasil: %s") % payload.dest_root
+            if payload.ae2019 is not None:
+                msg += _("\nSalinan untuk After Effects 2019: %s") % payload.ae2019.dst.name
+                for note in payload.ae2019.ignored:
+                    self._log(_("Diabaikan di After Effects 2019: %s") % note)
+            elif payload.ae2019_note:
+                msg += _("\nSalinan untuk After Effects 2019 tidak dibuat: %s") % payload.ae2019_note
             if not payload.saved_ok:
                 msg += _("\n\nPERHATIAN: %s\nPakai project di folder (Backup).") % payload.validation_error
             if payload.errors and payload.report is not None:
@@ -2086,6 +2134,26 @@ class App:
             self.var_status.set(_("Selesai: %s") % payload.dest_root)
             if self._message("askyesno", msg + _("\n\nBuka folder hasil?")):
                 open_folder(payload.dest_root)
+
+    def _done_downgrade(self, res) -> None:
+        if isinstance(res, str):                     # DowngradeError: pesan untuk pengguna
+            self._log(res)
+            self.var_status.set(res)
+            self._message("showinfo", res)
+            return
+        from .downgrade import summary_lines
+        lines = summary_lines(res)
+        self._log(_("Diturunkan ke After Effects 2019: %s -> %s") % (res.src, res.dst))
+        for line in lines:
+            self._log("  " + line)
+        self.var_status.set(_("Salinan untuk After Effects 2019 tersimpan: %s") % res.dst.name)
+        msg = _("Salinan untuk After Effects 2019 tersimpan:\n%s\n\nDari After Effects %s.") % (res.dst, res.from_version)
+        msg += "\n" + "\n".join(lines)
+        kind = "askyesno" if res.ok else "showwarning"
+        if res.ok:
+            msg += _("\n\nTampilkan file-nya?")
+        if self._message(kind, msg) and res.ok:
+            reveal(res.dst)
 
     def _fill_comps(self, log: bool = True) -> None:
         """Baca daftar comp dari project yang baru dibuka (disimpan, dipakai lagi saat ganti bahasa)."""
@@ -2226,6 +2294,7 @@ class App:
         s["support_files"] = self.opt_support.get()
         s["presets"] = self.opt_presets.get()
         s["report"] = self.opt_report.get()
+        s["ae2019"] = self.opt_ae2019.get()
         s["check_updates"] = self.var_auto_update.get()
         s["theme"] = self.var_theme.get()
         try:

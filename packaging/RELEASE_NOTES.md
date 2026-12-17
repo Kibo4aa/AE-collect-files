@@ -1,5 +1,20 @@
 Collect Files for After Effects **without opening After Effects**: the footage, fonts and plugin files a project actually uses are gathered into one folder.
 
+### What's new in 1.6.0
+
+- **Open your project in After Effects 2019.** After Effects can only save back two versions, and the older versions can no longer be downloaded. Collect Files Plus now makes a copy of a project from After Effects 2020–2026 that opens in **After Effects 2019**, without After Effects. Your original file is not changed.
+  - **File > Convert project to AE 2019...** converts any `.aep` and saves `<project>_AE2019.aep`.
+  - New option **Copy for AE 2019** (under **Options**, off by default): Collect also writes `<project>_AE2019.aep` into the output folder, already relinked to `(Footage)`.
+- **Same structure:** items, folders, comps, layers (order, names, timing, parents), effects, keyframes, masks, text and shapes stay the same. After saving, the copy is read back and compared with the original, and the result is shown in the message and the report.
+- **Features that After Effects 2019 does not have are ignored, and listed in the report:**
+  - Taper and Wave on shape strokes: not used, the stroke keeps an even width.
+  - Track matte taken from a layer that is not directly above (After Effects 2023): the matte is removed.
+  - Advanced 3D renderer: changed to Classic 3D.
+  - Environment light: becomes an ambient light.
+  - 3D model and parametric mesh layers: become empty shape layers (not visible), keeping their name, place, timing and parent.
+- Tested by opening the converted projects in After Effects 2019 (16.1): every comp and layer matched the original.
+- Command line: `collect-files-plus downgrade project.aep [-o OUT.aep]`, and `collect --ae2019`.
+
 ### What's new in 1.5.0
 
 - **(Footage) follows your Project panel.** Collected footage goes into the same folders you made in the After Effects Project panel, like After Effects' own Collect Files. Footage that is not in a folder goes straight into `(Footage)`, and each image sequence gets its own folder named after the item.

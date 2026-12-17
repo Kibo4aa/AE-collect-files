@@ -58,6 +58,8 @@ ISI FOLDER HASIL
 (PresetEffects)            definisi efek dari PresetEffects.xml
 (Presets)                  animation preset (.ffx), kalau opsinya dinyalakan
 (Backup)                   salinan .aep asli yang tidak diubah
+<project>_AE2019.aep       salinan untuk After Effects 2019, kalau opsinya
+                           dicentang (lihat di bawah)
 
 Di laporan dan ringkasan batch:
   [OK] = beres    [!] = perlu dicek    [i] = info
@@ -73,6 +75,29 @@ DI KOMPUTER LAIN
    tertulis di laporan. Lewati plugin yang sudah terinstall.
    Plugin berbayar tetap butuh installer dan lisensi resmi.
 3. Buka file .aep-nya. Footage langsung ketemu.
+
+
+PROJECT UNTUK AFTER EFFECTS 2019
+--------------------------------
+After Effects hanya bisa menyimpan mundur dua versi. Collect Files Plus bisa
+membuat salinan project dari AE 2020-2026 yang bisa dibuka di After Effects
+2019, tanpa After Effects. File aslinya tidak diubah.
+- File > Turunkan project ke AE 2019...: pilih file .aep, lalu simpan
+  <project>_AE2019.aep.
+- Atau centang Opsi > Salinan untuk AE 2019: saat Collect, salinan itu
+  ikut ditulis di folder hasil (sudah di-relink ke (Footage)).
+Susunan comp dan layer tetap sama, begitu juga efek, keyframe, mask, teks,
+dan shape. Setelah disimpan, hasilnya dibaca ulang dan dibandingkan dengan
+aslinya. Fitur yang belum ada di AE 2019 diabaikan dan dicatat:
+  Taper / Wave di stroke shape      tidak dipakai, garis tampil rata
+  Track matte dari layer yang tidak tepat di atasnya (AE 2023)
+                                    matte-nya dilepas
+  Renderer Advanced 3D              diganti Classic 3D
+  Environment light                 jadi ambient light
+  Layer model 3D, parametric mesh   jadi shape layer kosong (tidak terlihat)
+Efek yang belum ada di AE 2019 (plugin yang belum terinstall atau efek
+bawaan versi baru) ditandai After Effects sebagai efek yang hilang.
+Command line: collect-files-plus downgrade project.aep
 
 
 MENU DAN SHORTCUT

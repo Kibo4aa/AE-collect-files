@@ -58,6 +58,8 @@ WHAT IS IN THE OUTPUT FOLDER
 (PresetEffects)            effect definitions from PresetEffects.xml
 (Presets)                  animation presets (.ffx), if that option is on
 (Backup)                   untouched copy of your original .aep
+<project>_AE2019.aep       copy for After Effects 2019, if that option is
+                           on (see below)
 
 In the report and the batch summary:
   [OK] = done    [!] = check this    [i] = information
@@ -73,6 +75,30 @@ ON THE OTHER COMPUTER
    folders listed in the report. Skip plugins that are already installed.
    Paid plugins still need their official installer and license.
 3. Open the .aep. The footage is found automatically.
+
+
+PROJECTS FOR AFTER EFFECTS 2019
+-------------------------------
+After Effects can only save back two versions. Collect Files Plus can make a
+copy of a project from AE 2020-2026 that opens in After Effects 2019,
+without After Effects. Your original file is not changed.
+- File > Convert project to AE 2019...: choose an .aep, then save
+  <project>_AE2019.aep.
+- Or tick Options > Copy for AE 2019: Collect then also writes that copy
+  into the output folder (relinked to (Footage)).
+Comps and layers stay the same, and so do effects, keyframes, masks, text
+and shapes. After saving, the copy is read back and checked against the
+original. Features that AE 2019 does not have are ignored and listed:
+  Taper / Wave on shape strokes     not used, the stroke has an even width
+  Track matte from a layer that is not directly above (AE 2023)
+                                    the matte is removed
+  Advanced 3D renderer              changed to Classic 3D
+  Environment light                 becomes an ambient light
+  3D model, parametric mesh layers  become empty shape layers (not visible)
+Effects that AE 2019 does not have (plugins that are not installed, or
+built-in effects from newer versions) show up in After Effects as missing
+effects.
+Command line: collect-files-plus downgrade project.aep
 
 
 MENUS AND SHORTCUTS
