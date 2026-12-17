@@ -300,6 +300,59 @@ class EmptyHint:
                 self.empty_label.place_forget()
 
 
+class ScrollPanel(ttk.Frame):
+    """Panel kanan (yang dikumpulkan + opsi). Kalau tingginya tidak muat di jendela (layar kecil dengan
+    skala 125% atau lebih), scrollbar muncul dan isinya bisa digulir; kalau muat, tampil seperti frame biasa.
+    Isi panel dipasang di `inner`."""
+
+    def __init__(self, master):
+        super().__init__(master)
+        self.canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0)
+        self.bar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.bar.set)
+        self.inner = ttk.Frame(self.canvas)
+        self._window = self.canvas.create_window(0, 0, window=self.inner, anchor="nw")
+        self.canvas.pack(side="left", fill="both", expand=True)
+        self.scrolling = False
+        self.inner.bind("<Configure>", self._sync, add="+")
+        self.canvas.bind("<Configure>", self._sync, add="+")
+
+    def set_background(self, color: str) -> None:
+        if color:
+            try:
+                self.canvas.configure(background=color)
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _sync(self, _event=None) -> None:
+        try:
+            w, h = self.inner.winfo_reqwidth(), self.inner.winfo_reqheight()
+            self.canvas.configure(width=w, height=h, scrollregion=(0, 0, w, h))
+            self.canvas.itemconfigure(self._window, width=max(w, self.canvas.winfo_width()))
+            need = h > self.canvas.winfo_height() + 1
+        except Exception:  # noqa: BLE001
+            return
+        if need != self.scrolling:
+            self.scrolling = need
+            if need:
+                self.bar.pack(side="right", fill="y", before=self.canvas)
+            else:
+                self.bar.pack_forget()
+                self.canvas.yview_moveto(0)
+
+    def wheel(self, event) -> None:
+        """Roda mouse di atas panel ini (juga di atas kotak centangnya) menggulir panel."""
+        here, over = str(self), str(getattr(event, "widget", ""))
+        if not self.scrolling or not (over == here or over.startswith(here + ".")):
+            return
+        if getattr(event, "num", None) in (4, 5):
+            step = -1 if event.num == 4 else 1
+        else:
+            delta = int(getattr(event, "delta", 0) or 0)
+            step = -(delta // 120) if abs(delta) >= 120 else (-1 if delta > 0 else 1)
+        self.canvas.yview_scroll(step, "units")
+
+
 class CheckTree(ttk.Frame, EmptyHint):
     """Treeview dengan kotak centang di kolom pertama."""
 
@@ -689,6 +742,13 @@ class App:
             style.configure("Empty.TLabel", foreground=colors["muted"], **({"background": field} if field else {}))
         except Exception:  # noqa: BLE001
             pass
+        try:  # latar panel opsi (Canvas, bukan widget ttk) sama dengan latar tab
+            style = ttk.Style(self.root)
+            frame_bg = style.lookup("TFrame", "background") or style.lookup(".", "background")
+        except Exception:  # noqa: BLE001
+            frame_bg = ""
+        for panel in getattr(self, "option_panels", []):
+            panel.set_background(frame_bg)
         bg, fg = theme.TEXT_COLORS["dark" if self.theme_name == "dark" else "light"]
         try:
             self.log.configure(background=bg, foreground=fg, insertbackground=fg, relief="flat",
@@ -750,8 +810,9 @@ class App:
         # Tab comp + opsi: daftar comp di kiri, yang dikumpulkan + opsi di kanan
         tab1 = ttk.Frame(self.nb, padding=6)
         add_tab(tab1, _("Comp & opsi"))
-        right = ttk.Frame(tab1)
+        right = ScrollPanel(tab1)
         right.pack(side="right", fill="y", padx=(8, 0))
+        self.option_panels = [right]
         left = ttk.Frame(tab1)
         left.pack(side="left", fill="both", expand=True)
         row = ttk.Frame(left)
@@ -766,7 +827,7 @@ class App:
         self.comp_tree = CheckTree(left, [_("Comp"), _("Keterangan")], self._w(340, 260), height=8,
                                    images=self.check_images)
         self.comp_tree.pack(fill="both", expand=True)
-        self._build_options(right)
+        self._build_options(right.inner)
 
         # Tab plugin
         tab2 = ttk.Frame(self.nb, padding=6)
@@ -805,9 +866,10 @@ class App:
         tabb = ttk.Frame(self.nb, padding=6)
         add_tab(tabb, _("Batch"))
         self.batch_tab = tabb
-        right_b = ttk.Frame(tabb)
+        right_b = ScrollPanel(tabb)
         right_b.pack(side="right", fill="y", padx=(8, 0))
-        self._build_options(right_b)
+        self.option_panels.append(right_b)
+        self._build_options(right_b.inner)
         left_b = ttk.Frame(tabb)
         left_b.pack(side="left", fill="both", expand=True)
         rs = ttk.Frame(left_b)
@@ -1069,6 +1131,8 @@ class App:
         r.bind("<F5>", lambda _e: self.start_analyze())
         r.bind("<Control-Return>", lambda _e: self.start_collect())
         r.bind("<F1>", lambda _e: self.open_readme())
+        for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):   # panel opsi yang sedang bisa digulir
+            r.bind_all(seq, lambda e: [p.wheel(e) for p in getattr(self, "option_panels", [])], add="+")
         r.bind("<Escape>", lambda _e: self.cancel.set() if self.worker is not None and self.worker.is_alive() else None)
         if sys.platform == "darwin":
             r.bind("<Command-o>", lambda _e: self.choose_aep())

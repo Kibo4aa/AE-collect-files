@@ -30,6 +30,13 @@ def build():
             if master is not None and hasattr(master, "children_list"):
                 master.children_list.append(self)
 
+        def __str__(self):
+            """Nama path seperti di Tk (".!frame.!canvas"), anak selalu diawali path induknya."""
+            if self.master is None:
+                return "."
+            parent = str(self.master)
+            return (parent if parent != "." else "") + ".w%d" % id(self)
+
         def pack(self, **kw):
             self.packed = True
 
@@ -94,6 +101,19 @@ def build():
 
         def winfo_height(self):
             return 20
+
+        def winfo_width(self):
+            return 20
+
+        def winfo_reqwidth(self):
+            return 10
+
+        def winfo_reqheight(self):
+            return 10
+
+        def bind_all(self, seq=None, fn=None, add=None):
+            self.bindings_all = getattr(self, "bindings_all", {})
+            self.bindings_all.setdefault(seq, []).append(fn)
 
         def configure(self, cnf=None, **kw):
             self.kw.update(cnf or {}, **kw)
@@ -422,6 +442,23 @@ def build():
         def set(self, *a):
             pass
 
+    class Canvas(Widget):
+        def create_window(self, *a, **kw):
+            self.window_kw = kw
+            return 1
+
+        def itemconfigure(self, item, **kw):
+            pass
+
+        def yview(self, *a):
+            pass
+
+        def yview_moveto(self, fraction):
+            self.top = fraction
+
+        def yview_scroll(self, n, what):
+            self.scrolled = getattr(self, "scrolled", 0) + n
+
     for name in ("Frame", "Label", "Entry", "Button", "LabelFrame", "Checkbutton", "Radiobutton"):
         setattr(ttk, name, type(name, (Widget,), {}))
     ttk.Scrollbar = Scrollbar
@@ -474,6 +511,7 @@ def build():
     tk.Text = Text
     tk.Menu = Menu
     tk.Toplevel = Toplevel
+    tk.Canvas = Canvas
     tk.Frame = type("Frame", (Widget,), {})
     tk.Label = type("Label", (Widget,), {})
     tk.StringVar = Var

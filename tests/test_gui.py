@@ -638,6 +638,31 @@ def test_gui_downgrade(gui, tmp_path, monkeypatch):
     assert downgrade.read_version(res.ae2019.dst.read_bytes())[:2] == (93, 4)
 
 
+def test_gui_options_panel_scrolls_when_short(gui):
+    """Layar kecil (mis. 1366x768 dengan skala 125%): opsi yang tidak muat bisa digulir."""
+    gui, mods = gui
+    app = gui.App(mods["tkinter"].Tk())
+    panel = app.option_panels[0]
+    assert len(app.option_panels) == 2 and not panel.scrolling
+    panel.inner.winfo_reqheight = lambda: 500
+    panel.canvas.winfo_height = lambda: 300
+    panel._sync()
+    assert panel.scrolling and panel.bar.packed
+    box = [w for w in _widgets(panel.inner) if type(w).__name__ == "Checkbutton"][-1]
+    wheel = type("E", (), {"widget": box, "delta": -240, "num": None})()
+    panel.wheel(wheel)
+    assert panel.canvas.scrolled == 2                          # roda ke bawah: 2 langkah
+    app.root.bindings_all["<MouseWheel>"][0](wheel)             # lewat binding aplikasi
+    assert panel.canvas.scrolled == 4
+    app.option_panels[1].wheel(wheel)                         # panel batch: bukan di atasnya
+    assert getattr(app.option_panels[1].canvas, "scrolled", 0) == 0
+    panel.wheel(type("E", (), {"widget": app.comp_tree.tree, "delta": 120, "num": None})())
+    assert panel.canvas.scrolled == 4                          # roda di atas daftar comp: panel diam
+    panel.canvas.winfo_height = lambda: 600                    # jendela diperbesar: muat lagi
+    panel._sync()
+    assert not panel.scrolling and panel.bar.packed is False and panel.canvas.top == 0
+
+
 def test_gui_batch_buttons_analyze_all_and_details(gui, tmp_path, monkeypatch):
     """Di tab Batch tombol bawah menjadi "Analisa semua" / "Collect semua" (tidak ada tombol Collect kedua)."""
     gui, mods = gui
