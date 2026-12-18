@@ -1,5 +1,17 @@
 Collect Files for After Effects **without opening After Effects**: the footage, fonts and plugin files a project actually uses are gathered into one folder.
 
+### What's new in 1.7.0
+
+- **Convert version button.** Next to **Collect** there is now a **Convert version** button, with the target version beside it: **AE 2025, 2024, 2023, 2022, 2021, 2020 or 2019**. It converts the project in the Project field and saves `<project>_AE<year>.aep` in the destination folder. In batch mode the button is **Convert all** and converts every project in the list. Your original files are not changed.
+- **Every version from 2025 down to 2019.** Version 1.6.0 could only make a copy for AE 2019. Now each version keeps what it supports and ignores only what it does not have:
+  - AE 2024 and 2025 keep the Advanced 3D renderer, environment lights and 3D model layers.
+  - AE 2023 and newer keep track mattes taken from any layer.
+  - AE 2020 and newer keep Taper and Wave on shape strokes.
+- **PSD files now open in After Effects 2019.** PSD files saved by newer Photoshop versions contain compositor info that After Effects 2019 cannot read, so opening the copy showed "The Photoshop Library operation failed". For a copy for AE 2019, those PSDs are now copied without that info (same layers and pixels) into a `<project>_AE2019 PSD` folder next to the copy, and the copy uses them. The original PSDs are not changed.
+- The **Copy for AE 2019** option is now **Copy for AE <year>** and uses the version chosen next to the Convert version button. **File > Convert project to an older version...** uses it too.
+- Tested in After Effects 2025: 80 converted projects (for 2025, 2024, 2023 and 2022) opened with every comp and layer matching the original. PSD files without the compositor info imported in After Effects 2019 with all their layers.
+- Command line: `collect-files-plus downgrade project.aep --to 2021`, and `collect --old-copy 2021`.
+
 ### What's new in 1.6.0
 
 - **Open your project in After Effects 2019.** After Effects can only save back two versions, and the older versions can no longer be downloaded. Collect Files Plus now makes a copy of a project from After Effects 2020–2026 that opens in **After Effects 2019**, without After Effects. Your original file is not changed.

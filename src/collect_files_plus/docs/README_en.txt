@@ -58,8 +58,10 @@ WHAT IS IN THE OUTPUT FOLDER
 (PresetEffects)            effect definitions from PresetEffects.xml
 (Presets)                  animation presets (.ffx), if that option is on
 (Backup)                   untouched copy of your original .aep
-<project>_AE2019.aep       copy for After Effects 2019, if that option is
-                           on (see below)
+<project>_AE<year>.aep     copy for an older After Effects, if that option
+                           is on (see below)
+<project>_AE2019 PSD       PSD copies that After Effects 2019 can read
+                           (only with a copy for AE 2019)
 
 In the report and the batch summary:
   [OK] = done    [!] = check this    [i] = information
@@ -77,28 +79,39 @@ ON THE OTHER COMPUTER
 3. Open the .aep. The footage is found automatically.
 
 
-PROJECTS FOR AFTER EFFECTS 2019
--------------------------------
+PROJECTS FOR OLDER AFTER EFFECTS (2025 DOWN TO 2019)
+----------------------------------------------------
 After Effects can only save back two versions. Collect Files Plus can make a
-copy of a project from AE 2020-2026 that opens in After Effects 2019,
-without After Effects. Your original file is not changed.
-- File > Convert project to AE 2019...: choose an .aep, then save
-  <project>_AE2019.aep.
-- Or tick Options > Copy for AE 2019: Collect then also writes that copy
+copy of a project that opens in an older After Effects: 2025, 2024, 2023,
+2022, 2021, 2020 or 2019, without After Effects. Your original file is not
+changed.
+- Pick the version next to the Convert version button at the bottom, then
+  click Convert version: the project in the Project field is saved as
+  <project>_AE<year>.aep in the destination folder. In batch mode the
+  button is Convert all.
+- File > Convert project to an older version...: choose an .aep, then save.
+- Or tick Options > Copy for AE <year>: Collect then also writes that copy
   into the output folder (relinked to (Footage)).
 Comps and layers stay the same, and so do effects, keyframes, masks, text
 and shapes. After saving, the copy is read back and checked against the
-original. Features that AE 2019 does not have are ignored and listed:
-  Taper / Wave on shape strokes     not used, the stroke has an even width
-  Track matte from a layer that is not directly above (AE 2023)
-                                    the matte is removed
-  Advanced 3D renderer              changed to Classic 3D
-  Environment light                 becomes an ambient light
-  3D model, parametric mesh layers  become empty shape layers (not visible)
-Effects that AE 2019 does not have (plugins that are not installed, or
-built-in effects from newer versions) show up in After Effects as missing
-effects.
-Command line: collect-files-plus downgrade project.aep
+original. Features that the chosen version does not have are ignored and
+listed (the version that added them in brackets):
+  Taper / Wave on shape strokes (2020)   the stroke has an even width
+  Track matte from a layer that is not directly above (2023)
+                                         the matte is removed
+  Advanced 3D renderer (2024)            changed to Classic 3D
+  Environment light (2024)               becomes an ambient light
+  3D model layers (2024), parametric mesh layers (2026)
+                                         become empty shape layers
+PSD files from newer Photoshop versions hold compositor info that After
+Effects 2019 cannot read ("The Photoshop Library operation failed"). For a
+copy for AE 2019 those PSDs are copied without that info (same layers and
+pixels) into the folder <project>_AE2019 PSD next to the copy, and the copy
+uses them. The original PSDs are not changed.
+Effects that the older version does not have (plugins that are not
+installed, or built-in effects from newer versions) show up in After
+Effects as missing effects.
+Command line: collect-files-plus downgrade project.aep --to 2021
 
 
 MENUS AND SHORTCUTS

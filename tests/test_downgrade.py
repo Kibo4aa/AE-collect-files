@@ -2,6 +2,7 @@
 
 import struct
 from pathlib import Path
+from typing import Tuple
 
 import pytest
 
@@ -172,17 +173,17 @@ def test_loose_matte_rule():
     assert not dg._loose_matte(bytes(body[:160]), 5)
 
 
-def test_collect_writes_ae2019_copy(tmp_path, monkeypatch):
+def test_collect_writes_old_copy(tmp_path, monkeypatch):
     from collect_files_plus.report import build_report
 
     env = env_for(tmp_path)
     monkeypatch.setattr(collector, "Environment", lambda: env)
     from collect_files_plus.project import AepProject
     proj = make_project(tmp_path)
-    opt = collector.Options(dest_dir=tmp_path / "hasil", ae2019_copy=True)
+    opt = collector.Options(dest_dir=tmp_path / "hasil", old_copy=True)
     res = collector.collect(collector.analyze(AepProject(proj), opt))
     copy = res.dest_root / "Proyek Saya_AE2019.aep"
-    assert res.ae2019 is not None and res.ae2019.dst == copy and copy.is_file() and res.ae2019.ok
+    assert res.old_copy is not None and res.old_copy.dst == copy and copy.is_file() and res.old_copy.ok
     assert dg.read_version(copy.read_bytes())[:2] == (93, 4)
     text = res.report.read_text(encoding="utf-8")
     assert "Salinan untuk After Effects 2019: Proyek Saya_AE2019.aep (3 comp" in text
@@ -192,10 +193,10 @@ def test_collect_writes_ae2019_copy(tmp_path, monkeypatch):
     old = tmp_path / "lama" / "Layer-01.aep"
     old.parent.mkdir()
     old.write_bytes((DATA / "Layer-01.aep").read_bytes())
-    opt = collector.Options(dest_dir=tmp_path / "hasil2", ae2019_copy=True, collect_plugins=False,
+    opt = collector.Options(dest_dir=tmp_path / "hasil2", old_copy=True, collect_plugins=False,
                             collect_fonts=False)
     res = collector.collect(collector.analyze(AepProject(old), opt))
-    assert res.ae2019 is None and "sudah bisa dibuka" in res.ae2019_note
+    assert res.old_copy is None and "sudah bisa dibuka" in res.old_copy_note
     assert not list(res.dest_root.glob("*_AE2019.aep"))
     assert "tidak dibuat" in res.report.read_text(encoding="utf-8")
 
@@ -217,3 +218,126 @@ def test_cli_downgrade(tmp_path, capsys, monkeypatch):
     proj = make_project(tmp_path / "p")
     assert cli.main(["collect", str(proj), "-o", str(tmp_path / "hasil"), "--all", "--ae2019"]) == 0
     assert (tmp_path / "hasil" / "Proyek Saya_Collected" / "Proyek Saya_AE2019.aep").is_file()
+    assert cli.main(["collect", str(proj), "-o", str(tmp_path / "hasil3"), "--all", "--old-copy", "2022"]) == 0
+    copy = tmp_path / "hasil3" / "Proyek Saya_Collected" / "Proyek Saya_AE2022.aep"
+    assert dg.read_version(copy.read_bytes())[:2] == (93, dg.target(2022).sub)
+    assert cli.main(["downgrade", str(src), "--to", "2023"]) == 0
+    assert dg.read_version((tmp_path / "Fitur Baru_AE2023.aep").read_bytes())[:2] == (94, dg.target(2023).sub)
+
+
+def _layers_of(path: Path, comp_name: str):
+    import py_aep
+    comp = next(c for c in py_aep.parse(str(path)).project.compositions if c.name == comp_name)
+    return list(comp.layers)
+
+
+@pytest.mark.parametrize("year", dg.YEARS)
+def test_downgrade_every_version(tmp_path, year):
+    """Setiap versi tujuan: penanda versi, susunan sama, dan hanya fitur yang belum ada di versi itu
+    yang diubah."""
+    from py_aep.enums import LightType, TrackMatteType
+
+    src = _features_project(tmp_path)
+    res = dg.downgrade(src, year=year)
+    tgt = dg.target(year)
+    assert res.ok, res.mismatches
+    assert res.year == year and res.dst.name == "Fitur Baru_AE%d.aep" % year
+    fmt, sub, version = dg.read_version(res.dst.read_bytes())
+    assert (fmt, sub) == (tgt.fmt, tgt.sub) and version == "%d.0" % tgt.major
+    chunks = _tree(res.dst)
+    ids = {c.cid for c in chunks}
+    lengths = {len(c.body) for c in chunks if c.cid == b"ldta"}
+    assert lengths == ({160} if year <= 2022 else {164})
+    assert (b"mrid" in ids) == (year >= 2020)
+    assert (b"pcms" in ids) == (year >= 2022)
+    assert (b"pdvc" in ids) == (year >= 2023)
+    assert (b"iide" in ids) == (year >= 2022)
+    renderer = "ADBE Calder" if year >= 2024 else "ADBE Advanced 3d"
+    comps = {c.name: c for c in __import__("py_aep").parse(str(res.dst)).project.compositions}
+    assert comps["Advanced"].renderer == renderer
+    lights = [l.light_type for l in _layers_of(res.dst, "Advanced") if type(l).__name__ == "LightLayer"]
+    assert lights == [LightType.POINT, LightType.ENVIRONMENT if year >= 2024 else LightType.AMBIENT]
+    kinds = [type(l).__name__ for l in _layers_of(res.dst, "Mesh")]
+    assert kinds[0] == "ShapeLayer"                       # mesh: AE 2026 saja, semua tujuan <= 2025
+    matte = _layers_of(res.dst, "Main")[3].track_matte_type
+    assert matte == (TrackMatteType.ALPHA if year >= 2023 else TrackMatteType.NO_TRACK_MATTE)
+    notes = "\n".join(res.ignored)
+    assert ("Track matte" in notes) == (year <= 2022)
+    assert ("Advanced 3D" in notes) == (year <= 2023)
+    assert "parametric mesh" in notes
+    assert dg.summary_lines(res)[-len(res.ignored) - 1] == "Diabaikan di After Effects %d:" % year
+
+
+def test_downgrade_refuses_same_or_newer_target(tmp_path):
+    src = make_project(tmp_path)                                # AE 2025
+    with pytest.raises(dg.DowngradeError, match="sudah bisa dibuka di After Effects 2025"):
+        dg.downgrade(src, year=2025)
+    with pytest.raises(dg.DowngradeError, match="tidak dikenal"):
+        dg.downgrade(src, year=2018)
+    res = dg.downgrade(src, year=2024)
+    with pytest.raises(dg.DowngradeError, match="sudah bisa dibuka di After Effects 2024"):
+        dg.downgrade(res.dst, tmp_path / "lagi.aep", year=2024)
+    assert dg.downgrade(res.dst, tmp_path / "lagi.aep", year=2021).ok   # dari hasil 2024 ke 2021
+    assert dg.default_name(Path("a/b/Proyek.aep"), 2022) == "Proyek_AE2022.aep"
+    assert dg.year_of(18) == 2021 and dg.year_of(25) == 2025 and dg.year_of(16) == 2019
+
+
+def test_downgrade_many(tmp_path):
+    from collect_files_plus.batch import downgrade_many
+
+    a = make_project(tmp_path / "a")
+    b = make_project(tmp_path / "b")                            # nama file sama dari folder lain
+    old = tmp_path / "Layer-01.aep"
+    old.write_bytes((DATA / "Layer-01.aep").read_bytes())
+    seen = []
+    run = downgrade_many([a, b, old, tmp_path / "hilang.aep"], tmp_path / "out", 2021,
+                         on_item=lambda i, it: seen.append((i, it.status)))
+    assert [it.status for it in run.items] == ["ok", "ok", "dilewati", "gagal"]
+    assert [it.result_name for it in run.items[:2]] == ["Proyek Saya_AE2021.aep", "Proyek Saya_AE2021 (2).aep"]
+    assert "sudah bisa dibuka" in run.items[2].status_text
+    assert (tmp_path / "out" / "Proyek Saya_AE2021 (2).aep").is_file()
+    assert run.kind == "downgrade" and (0, "jalan") in seen and (3, "gagal") in seen
+
+
+
+def _psd_project(root: Path) -> Tuple[Path, Path]:
+    """Project AE 2025 dengan satu footage PSD yang berisi info compositor (blok cinf)."""
+    import py_aep
+    from py_aep import ImportOptions
+    from test_psdfix import BLOCKS, make_psd
+
+    psd = make_psd(root / "Art" / "Frame 3.psd", BLOCKS, size=(32, 16))
+    app = py_aep.new("25.0x50")
+    comp = app.project.root_folder.add_comp("Main", 1920, 1080, 1.0, 5.0, 25.0)
+    comp.add(app.project.import_file(ImportOptions(str(psd))))
+    out = root / "Project" / "Proyek PSD.aep"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    app.project.save(str(out))
+    return out, psd
+
+
+def test_downgrade_copies_psd_for_2019(tmp_path):
+    """PSD dengan info compositor tidak terbaca AE 2019: disalin tanpa blok itu dan project memakai salinannya."""
+    from collect_files_plus import psdfix
+
+    src, psd = _psd_project(tmp_path)
+    before = psd.read_bytes()
+    res = dg.downgrade(src)
+    folder = tmp_path / "Project" / "Proyek PSD_AE2019 PSD"
+    assert res.ok, res.mismatches
+    assert res.psd_copies == [(str(psd), folder / "Frame 3.psd")] and not res.psd_missing
+    assert psd.read_bytes() == before                                   # PSD asli tidak diubah
+    assert psdfix.unreadable_blocks(folder / "Frame 3.psd") == []
+    assert dg.psd_footage(dg._load(res.dst.read_bytes())[0]) == [str(folder / "Frame 3.psd")]
+    alas = [c for c in _tree(res.dst) if c.cid == b"alas"][0]
+    assert b'"ascendcount_base":1,"ascendcount_target":2' in alas.body  # path relatif dari project
+    assert any("Proyek PSD_AE2019 PSD" in line for line in dg.summary_lines(res))
+
+    res21 = dg.downgrade(src, year=2021)                                # AE 2021 membaca PSD ini
+    assert not res21.psd_copies and not (tmp_path / "Project" / "Proyek PSD_AE2021 PSD").exists()
+    assert dg.psd_footage(dg._load(res21.dst.read_bytes())[0]) == [str(psd)]
+
+    psd.unlink()                                                        # PSD hilang: tidak bisa disalin
+    res2 = dg.downgrade(src, tmp_path / "lagi.aep")
+    assert res2.ok and not res2.psd_copies and res2.psd_missing == [str(psd)]
+    assert any("Frame 3.psd" in line for line in dg.summary_lines(res2))

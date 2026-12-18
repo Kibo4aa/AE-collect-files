@@ -347,7 +347,7 @@ def test_gui_menus_help_and_theme(gui, tmp_path, monkeypatch):
     assert [e["label"] for e in app.menubar.entries] == ["File", "Pengaturan", "Bantuan"]
     m_file = _menu_with(app, "Buka project...")
     assert m_file.labels() == ["Buka project...", "Tambah project ke Batch...", "Tambah folder ke Batch...",
-                               "Buka folder hasil", "Buka laporan terakhir", "Turunkan project ke AE 2019...",
+                               "Buka folder hasil", "Buka laporan terakhir", "Turunkan versi project...",
                                "Keluar"]
     m_file.invoke("Buka laporan terakhir")                       # belum ada laporan
     assert "Belum ada laporan" in mods["tkinter.messagebox"].log[-1][1]
@@ -595,15 +595,15 @@ def test_gui_downgrade(gui, tmp_path, monkeypatch):
     fd, mb = mods["tkinter.filedialog"], mods["tkinter.messagebox"]
     root = mods["tkinter"].Tk()
     app = gui.App(root)
-    assert app.opt_ae2019.get() is False                                 # bawaan: mati
+    assert app.opt_old_copy.get() is False                               # bawaan: mati
     box = [w for w in _widgets(root) if type(w).__name__ == "Checkbutton" and w.kw["text"] == "Salinan untuk AE 2019"]
-    assert len(box) == 2 and "AE 2019" in box[0].tooltip.text
+    assert len(box) == 2 and "After Effects 2019" in box[0].tooltip.text
 
     proj = make_project(tmp_path)
     fd.next_open = str(proj)
     fd.next_save = str(tmp_path / "turun" / "Untuk 2019.aep")
     mb.answer_yes = True
-    _menu_with(app, "Turunkan project ke AE 2019...").invoke("Turunkan project ke AE 2019...")
+    _menu_with(app, "Turunkan versi project...").invoke("Turunkan versi project...")
     assert fd.save_kw["initialfile"] == "Proyek Saya_AE2019.aep"
     _finish(app)
     assert (tmp_path / "turun" / "Untuk 2019.aep").is_file()
@@ -627,15 +627,45 @@ def test_gui_downgrade(gui, tmp_path, monkeypatch):
     app.load_project()
     _finish(app)
     app.var_dest.set(str(tmp_path / "out"))
-    app.opt_ae2019.set(True)
+    app.opt_old_copy.set(True)
     mb.answer_yes = False
     app.start_collect()
     _finish(app)
     res = app.result
-    assert res.ae2019 is not None and (res.dest_root / "Proyek Saya_AE2019.aep").is_file()
+    assert res.old_copy is not None and (res.dest_root / "Proyek Saya_AE2019.aep").is_file()
     assert "Salinan untuk After Effects 2019: Proyek Saya_AE2019.aep" in mb.log[-1][1]
-    assert gui.load_settings()["ae2019"] is True
-    assert downgrade.read_version(res.ae2019.dst.read_bytes())[:2] == (93, 4)
+    assert gui.load_settings()["old_copy"] is True
+    assert downgrade.read_version(res.old_copy.dst.read_bytes())[:2] == (93, 4)
+
+    # tombol Turunkan versi + pilihan versi (seperti Collect: project di kolom Project -> folder tujuan)
+    assert app.cb_target.values == ["AE %d" % y for y in downgrade.YEARS]
+    app.cb_target.choose("AE 2021")
+    assert app.old_year == 2021 and gui.load_settings()["old_year"] == 2021
+    assert [w.kw["text"] for w in _widgets(root) if type(w).__name__ == "Checkbutton"
+            and w.kw["text"].startswith("Salinan untuk")] == ["Salinan untuk AE 2021"] * 2
+    assert "AE2021" in box[0].tooltip.text
+    app.btn_convert.kw["command"]()
+    _finish(app)
+    out = tmp_path / "out" / "Proyek Saya_AE2021.aep"
+    assert out.is_file() and downgrade.read_version(out.read_bytes())[:2] == (93, 29)
+    assert "After Effects 2021" in mb.log[-1][1]
+    mb.answer_yes = False                                    # sudah ada: tidak ditimpa
+    before = out.stat().st_mtime_ns
+    app.start_convert()
+    assert out.stat().st_mtime_ns == before and app.worker is None or not app.worker.is_alive()
+
+    # mode batch: Turunkan semua
+    app.set_mode("batch")
+    app.add_batch_paths([str(proj), str(DATA / "Layer-01.aep")])
+    _finish(app)
+    assert app.btn_convert.kw["text"] == "Turunkan semua"
+    mb.answer_yes = False
+    app.start_convert()
+    _finish(app)
+    run = app.batch_run
+    assert run.kind == "downgrade" and [it.status for it in run.items] == ["ok", "dilewati"]
+    assert "Turun versi selesai" in mb.log[-1][1]
+    assert (tmp_path / "out" / "Proyek Saya_AE2021 (2).aep").exists() is False   # timpa file sebelumnya
 
 
 def test_gui_options_panel_scrolls_when_short(gui):

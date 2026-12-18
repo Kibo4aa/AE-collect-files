@@ -6,7 +6,7 @@ Contoh:
     collect-files-plus collect project.aep -o D:/Hasil --comp "Main" --reduce
     collect-files-plus collect a.aep b.aep "D:/Folder Project" -o D:/Hasil     (banyak project)
     collect-files-plus --lang en analyze project.aep                            (output English)
-    collect-files-plus downgrade project.aep                                    (salinan untuk AE 2019)
+    collect-files-plus downgrade project.aep --to 2021                          (salinan untuk AE 2021)
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
 from . import __version__
+from .downgrade import YEARS
 from .i18n import LANGS, _, set_language, system_language
 
 
@@ -78,7 +79,8 @@ def _options(args, dest: Path, comp_ids):
         support_files=args.support_files,
         presets=args.presets,
         write_report=not getattr(args, "no_report", False),
-        ae2019_copy=getattr(args, "ae2019", False),
+        old_copy=bool(getattr(args, "old_copy", None)),
+        old_year=getattr(args, "old_copy", None) or 2019,
     )
 
 
@@ -139,13 +141,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_col.add_argument("-o", "--output", type=Path, required=True, help=_("folder tujuan"))
     p_col.add_argument("--no-report", action="store_true",
                        help=_("jangan tulis file laporan (_report.txt, daftar efek .csv, ringkasan batch)"))
-    p_col.add_argument("--ae2019", action="store_true",
-                       help=_("tulis juga <nama>_AE2019.aep yang bisa dibuka After Effects 2019"))
+    p_col.add_argument("--old-copy", type=int, choices=YEARS, metavar=_("TAHUN"), dest="old_copy",
+                       help=_("tulis juga <nama>_AE<tahun>.aep untuk After Effects versi lama (2019-2025)"))
+    p_col.add_argument("--ae2019", action="store_const", const=2019, dest="old_copy", help=argparse.SUPPRESS)
 
-    p_dg = sub.add_parser("downgrade", help=_("salinan project yang bisa dibuka After Effects 2019"))
-    p_dg.add_argument("project", type=Path, help=_("file .aep dari After Effects 2020-2026"))
+    p_dg = sub.add_parser("downgrade", help=_("salinan project yang bisa dibuka After Effects versi lama"))
+    p_dg.add_argument("project", type=Path, help=_("file .aep"))
+    p_dg.add_argument("--to", type=int, choices=YEARS, default=2019, metavar=_("TAHUN"), dest="year",
+                      help=_("versi tujuan: 2025, 2024, 2023, 2022, 2021, 2020 atau 2019 (bawaan 2019)"))
     p_dg.add_argument("-o", "--output", type=Path,
-                      help=_("file hasil (bawaan: <nama>_AE2019.aep di folder yang sama)"))
+                      help=_("file hasil (bawaan: <nama>_AE<tahun>.aep di folder yang sama)"))
 
     sub.add_parser("gui", help=_("buka jendela aplikasi"))
     sub.add_parser("update", help=_("cek versi terbaru di GitHub"))
@@ -222,7 +227,7 @@ def _downgrade(args) -> int:
         print(_("File tidak ditemukan: %s") % args.project, file=sys.stderr)
         return 2
     try:
-        res = downgrade(args.project, args.output, progress=_progress)
+        res = downgrade(args.project, args.output, progress=_progress, year=args.year)
     except DowngradeError as exc:
         if sys.stderr.isatty():
             sys.stderr.write("\n")

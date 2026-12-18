@@ -58,8 +58,10 @@ ISI FOLDER HASIL
 (PresetEffects)            definisi efek dari PresetEffects.xml
 (Presets)                  animation preset (.ffx), kalau opsinya dinyalakan
 (Backup)                   salinan .aep asli yang tidak diubah
-<project>_AE2019.aep       salinan untuk After Effects 2019, kalau opsinya
+<project>_AE<tahun>.aep    salinan untuk After Effects versi lama, kalau opsinya
                            dicentang (lihat di bawah)
+<project>_AE2019 PSD       salinan PSD yang terbaca After Effects 2019 (hanya
+                           untuk salinan AE 2019)
 
 Di laporan dan ringkasan batch:
   [OK] = beres    [!] = perlu dicek    [i] = info
@@ -77,27 +79,38 @@ DI KOMPUTER LAIN
 3. Buka file .aep-nya. Footage langsung ketemu.
 
 
-PROJECT UNTUK AFTER EFFECTS 2019
---------------------------------
+PROJECT UNTUK AFTER EFFECTS VERSI LAMA (2025 SAMPAI 2019)
+---------------------------------------------------------
 After Effects hanya bisa menyimpan mundur dua versi. Collect Files Plus bisa
-membuat salinan project dari AE 2020-2026 yang bisa dibuka di After Effects
-2019, tanpa After Effects. File aslinya tidak diubah.
-- File > Turunkan project ke AE 2019...: pilih file .aep, lalu simpan
-  <project>_AE2019.aep.
-- Atau centang Opsi > Salinan untuk AE 2019: saat Collect, salinan itu
+membuat salinan project yang bisa dibuka di After Effects versi lama: 2025,
+2024, 2023, 2022, 2021, 2020 atau 2019, tanpa After Effects. File aslinya
+tidak diubah.
+- Pilih versinya di samping tombol Turunkan versi di bawah, lalu klik
+  Turunkan versi: project di kolom Project disimpan sebagai
+  <project>_AE<tahun>.aep di folder tujuan. Di mode batch tombolnya
+  Turunkan semua.
+- File > Turunkan versi project...: pilih file .aep, lalu simpan.
+- Atau centang Opsi > Salinan untuk AE <tahun>: saat Collect, salinan itu
   ikut ditulis di folder hasil (sudah di-relink ke (Footage)).
 Susunan comp dan layer tetap sama, begitu juga efek, keyframe, mask, teks,
 dan shape. Setelah disimpan, hasilnya dibaca ulang dan dibandingkan dengan
-aslinya. Fitur yang belum ada di AE 2019 diabaikan dan dicatat:
-  Taper / Wave di stroke shape      tidak dipakai, garis tampil rata
-  Track matte dari layer yang tidak tepat di atasnya (AE 2023)
-                                    matte-nya dilepas
-  Renderer Advanced 3D              diganti Classic 3D
-  Environment light                 jadi ambient light
-  Layer model 3D, parametric mesh   jadi shape layer kosong (tidak terlihat)
-Efek yang belum ada di AE 2019 (plugin yang belum terinstall atau efek
+aslinya. Fitur yang belum ada di versi itu diabaikan dan dicatat (dalam
+kurung: versi yang menambahkannya):
+  Taper / Wave di stroke shape (2020)    garis tampil rata
+  Track matte dari layer yang tidak tepat di atasnya (2023)
+                                         matte-nya dilepas
+  Renderer Advanced 3D (2024)            diganti Classic 3D
+  Environment light (2024)               jadi ambient light
+  Layer model 3D (2024), parametric mesh (2026)
+                                         jadi shape layer kosong
+PSD dari Photoshop versi baru berisi info compositor yang tidak terbaca
+After Effects 2019 ("The Photoshop Library operation failed"). Untuk
+salinan AE 2019, PSD itu disalin tanpa info tersebut (layer dan gambarnya
+sama) ke folder <project>_AE2019 PSD di sebelah salinannya, dan salinan
+project memakai PSD itu. PSD aslinya tidak diubah.
+Efek yang belum ada di versi lama (plugin yang belum terinstall atau efek
 bawaan versi baru) ditandai After Effects sebagai efek yang hilang.
-Command line: collect-files-plus downgrade project.aep
+Command line: collect-files-plus downgrade project.aep --to 2021
 
 
 MENU DAN SHORTCUT

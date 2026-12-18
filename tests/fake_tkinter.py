@@ -476,8 +476,11 @@ def build():
         def get(self):
             return self.value
 
-        def bind(self, event, fn, *a):
+        def bind(self, event, fn, *a, **kw):
             self.handlers[event] = fn
+
+        def configure(self, **kw):
+            self.kw.update(kw)
 
         def choose(self, v):
             """Seperti pengguna memilih item dari daftar."""

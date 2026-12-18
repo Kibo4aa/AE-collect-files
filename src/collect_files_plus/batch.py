@@ -53,6 +53,10 @@ NOTE_TEXT = {
     "guess": N_("%d plugin perkiraan tidak dicopy"),
     "guess_an": N_("%d plugin perkiraan perlu dicek"),
     "errors": N_("%d error saat copy"),
+    "ignored": N_("%d fitur diabaikan"),
+    "mismatch": N_("susunan berbeda dari aslinya"),
+    "psd": N_("%d PSD disalin untuk AE lama"),
+    "psd missing": N_("%d PSD tidak ditemukan"),
 }
 
 # folder yang tidak ikut discan saat menambah folder: auto-save AE dan hasil collect sebelumnya
@@ -160,6 +164,7 @@ class BatchItem:
     error: str = ""
     counts: Dict[str, int] = field(default_factory=dict)
     info: Dict[str, int] = field(default_factory=dict)   # hasil analisa: jumlah footage/font/plugin + ukuran
+    downgraded: Optional[object] = None                  # hasil turun versi (downgrade.Downgraded)
 
     @property
     def scope(self) -> str:
@@ -167,7 +172,8 @@ class BatchItem:
 
     @property
     def notes(self) -> List[str]:
-        return [_(NOTE_TEXT[k]) % n for k, n in self.counts.items() if n]
+        return [_(NOTE_TEXT[k]) % n if "%d" in NOTE_TEXT[k] else _(NOTE_TEXT[k])
+                for k, n in self.counts.items() if n]
 
     @property
     def status_text(self) -> str:
@@ -176,10 +182,14 @@ class BatchItem:
             return "OK, " + "; ".join(self.notes)
         if self.status == "gagal" and self.error:
             return _("GAGAL: %s") % self.error
+        if self.status == "dilewati" and self.error:
+            return _("dilewati: %s") % self.error
         return text
 
     @property
     def result_name(self) -> str:
+        if self.downgraded is not None:
+            return self.downgraded.dst.name
         if self.result is not None:
             return self.result.dest_root.name
         if self.info:
@@ -196,7 +206,7 @@ class BatchRun:
     dest: Path
     scope: str
     summary: Optional[Path] = None
-    kind: str = "collect"               # collect / analyze
+    kind: str = "collect"               # collect / analyze / downgrade
 
     def count(self, *statuses: str) -> int:
         return sum(1 for it in self.items if it.status in statuses)
@@ -364,6 +374,53 @@ def analyze_many(paths: Sequence, options: Options, scope: str = "auto", comp_na
     plugin yang tidak ketemu) dan perkiraan ukuran hasil collect-nya."""
     return _run_many(paths, options, scope, comp_names, env, progress, cancel, on_item, include_guesses, False,
                      scopes)
+
+
+def downgrade_many(paths: Sequence, dest: Path, year: int, progress: Optional[ProgressFn] = None,
+                   cancel: Optional[threading.Event] = None,
+                   on_item: Optional[Callable[[int, BatchItem], None]] = None) -> BatchRun:
+    """Turunkan setiap project ke After Effects `year`; hasilnya `<nama>_AE<tahun>.aep` di `dest`.
+    Project yang sudah bisa dibuka di versi itu dilewati; satu project yang gagal tidak menghentikan
+    project lain."""
+    from .downgrade import DowngradeError, default_name, downgrade
+
+    dest = Path(dest)
+    items = [BatchItem(Path(p)) for p in paths]
+    run = BatchRun(items, dest, "", kind="downgrade")
+    taken = set()
+    for i, it in enumerate(items):
+        if cancel is not None and cancel.is_set():
+            for rest in items[i:]:
+                rest.status = "dibatalkan"
+                if on_item:
+                    on_item(items.index(rest), rest)
+            break
+        it.status = "jalan"
+        if on_item:
+            on_item(i, it)
+        name = default_name(it.path, year)
+        stem, n = Path(name).stem, 2
+        while name.lower() in taken:                      # nama sama dari folder lain: "(2)", "(3)", ...
+            name = "%s (%d).aep" % (stem, n)
+            n += 1
+        taken.add(name.lower())
+        if progress:
+            progress("(%d/%d) %s" % (i + 1, len(items), it.path.name))
+        try:
+            res = downgrade(it.path, dest / name, year=year,
+                            progress=(lambda m, i=i: progress("(%d/%d) %s" % (i + 1, len(items), m)))
+                            if progress else None)
+            it.downgraded = res
+            it.counts = {"ignored": len(res.ignored), "mismatch": 0 if res.ok else 1,
+                         "psd": len(res.psd_copies), "psd missing": len(res.psd_missing)}
+            it.status = "ok" if res.ok and not res.ignored and not res.psd_missing else "catatan"
+        except DowngradeError as exc:
+            it.status, it.error = "dilewati", str(exc)
+        except Exception as exc:  # noqa: BLE001 - project lain tetap jalan
+            it.status, it.error = "gagal", str(exc)
+        if on_item:
+            on_item(i, it)
+    return run
 
 
 def write_batch_summary(run: BatchRun) -> Path:

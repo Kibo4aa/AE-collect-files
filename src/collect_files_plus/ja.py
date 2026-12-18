@@ -577,73 +577,91 @@ JA = {
     "\n\n%d error, lihat tab Log.": "\n\nエラー %d 件。「ログ」タブを確認してください。",
     "jangan tulis file laporan (_report.txt, daftar efek .csv, ringkasan batch)":
         "レポートファイルを書き出さない (_report.txt、エフェクト一覧 .csv、バッチの概要)",
-    # --- 1.6.0: turunkan project ke After Effects 2019
-    "tulis juga <nama>_AE2019.aep yang bisa dibuka After Effects 2019":
-        "After Effects 2019 で開ける <名前>_AE2019.aep も書き出す",
-    "salinan project yang bisa dibuka After Effects 2019": "After Effects 2019 で開けるプロジェクトのコピーを作る",
-    "file .aep dari After Effects 2020-2026": "After Effects 2020〜2026 の .aep ファイル",
-    "file hasil (bawaan: <nama>_AE2019.aep di folder yang sama)":
-        "出力ファイル (既定: 同じフォルダーの <名前>_AE2019.aep)",
-    "Hasil: %s": "出力: %s",
-    "Membuat salinan untuk After Effects 2019...": "After Effects 2019 用のコピーを作成中...",
-    "Salinan AE 2019: susunan berbeda dari aslinya (%s)": "AE 2019 用コピー: 元と構成が違います (%s)",
-    "Salinan AE 2019 gagal: %s": "AE 2019 用コピーに失敗しました: %s",
-    "Versi project tidak terbaca.": "プロジェクトのバージョンを読み取れません。",
-    "Ini bukan file project After Effects (.aep).": "After Effects のプロジェクトファイル (.aep) ではありません。",
-    "Simpan dengan nama lain: file asli tidak boleh ditimpa.":
-        "別の名前で保存してください: 元のファイルは上書きできません。",
-    "Menurunkan ke After Effects 2019...": "After Effects 2019 形式に変換中...",
-    "Memeriksa susunan comp dan layer...": "コンポとレイヤーを確認中...",
-    "PERHATIAN: susunan hasil berbeda dari aslinya:": "警告: 結果の構成が元と違います:",
-    "Diabaikan di After Effects 2019:": "After Effects 2019 で無視されるもの:",
-    "File .aep rusak atau tidak lengkap.": ".aep ファイルが壊れているか不完全です。",
-    "Taper di %d stroke shape (fitur AE 2020): diabaikan, garis tampil rata.":
-        "シェイプの線 %d 本のテーパー (AE 2020 の機能): 無視され、線は均一な太さになります。",
-    "Wave di %d stroke shape (fitur AE 2020): diabaikan.": "シェイプの線 %d 本の波形 (AE 2020 の機能): 無視されます。",
-    "Track matte dari layer yang tidak tepat di atasnya (fitur AE 2023) di %d layer: matte-nya dilepas, layer "
-    "tampil tanpa matte. %s":
-        "すぐ上ではないレイヤーを使うトラックマット (AE 2023 の機能)、%d レイヤー: マットを外し、"
-        "マットなしで表示されます。%s",
-    "Layer model 3D (fitur AE 2024), %d layer: jadi shape layer kosong, tidak terlihat. %s":
-        "3D モデルレイヤー (AE 2024 の機能)、%d レイヤー: 空のシェイプレイヤーになり、表示されません。%s",
-    "Layer parametric mesh (fitur AE 2026), %d layer: jadi shape layer kosong, tidak terlihat. %s":
-        "パラメトリックメッシュレイヤー (AE 2026 の機能)、%d レイヤー: 空のシェイプレイヤーになり、表示されません。%s",
-    "Environment light (fitur AE 2024), %d layer: jadi ambient light. %s":
-        "環境ライト (AE 2024 の機能)、%d レイヤー: アンビエントライトになります。%s",
-    "Renderer Advanced 3D (fitur AE 2024) di %d comp: diganti Classic 3D. %s":
-        "アドバンス 3D レンダラー (AE 2024 の機能)、%d コンポ: クラシック 3D に変更されます。%s",
-    " (+%d lagi)": " (ほか %d 件)",
-    "Daftar item berbeda (%d -> %d item).": "アイテム一覧が違います (%d -> %d アイテム)。",
-    "Project ini dari After Effects %s, lebih baru dari yang didukung (sampai 2026).":
-        "このプロジェクトは After Effects %s のもので、対応範囲 (2026 まで) より新しいです。",
-    "Project ini (After Effects %s) sudah bisa dibuka di After Effects 2019.":
-        "このプロジェクト (After Effects %s) はそのまま After Effects 2019 で開けます。",
-    "Susunan sama dengan aslinya: %d comp, %d layer.": "元と同じ構成です: %d コンポ、%d レイヤー。",
-    "%s, layer %d": "%s、レイヤー %d",
-    "Comp hilang: %s": "コンポがありません: %s",
-    "Project asli tidak bisa dibaca untuk dibandingkan: %s": "比較のために元のプロジェクトを読み込めません: %s",
-    "Hasil tidak bisa dibaca: %s": "結果を読み込めません: %s",
-    "Comp berbeda: %s": "コンポが違います: %s",
-    "Simpan juga <nama>_AE2019.aep di folder hasil: salinan project yang bisa dibuka After Effects 2019. Susunan "
-    "comp dan layer sama; fitur yang belum ada di AE 2019 (mis. Taper) diabaikan.":
-        "出力フォルダーに <名前>_AE2019.aep も保存します: After Effects 2019 で開けるプロジェクトのコピーです。"
-        "コンポとレイヤーの構成は同じで、AE 2019 にない機能 (テーパーなど) は無視されます。",
-    "Salinan untuk After Effects 2019 tersimpan:\n%s\n\nDari After Effects %s.":
-        "After Effects 2019 用のコピーを保存しました:\n%s\n\n元のバージョン: After Effects %s。",
-    "\n\nTampilkan file-nya?": "\n\nファイルを表示しますか?",
-    "Turunkan project ke AE 2019...": "プロジェクトを AE 2019 用に変換...",
-    "Pilih project yang akan diturunkan ke After Effects 2019": "After Effects 2019 用に変換するプロジェクトを選択",
-    "Simpan salinan untuk After Effects 2019": "After Effects 2019 用のコピーを保存",
-    "Diturunkan ke After Effects 2019: %s -> %s": "After Effects 2019 用に変換しました: %s -> %s",
-    "Salinan untuk After Effects 2019 tersimpan: %s": "After Effects 2019 用のコピーを保存しました: %s",
-    "Salinan untuk AE 2019": "AE 2019 用のコピー",
-    "\nSalinan untuk After Effects 2019: %s": "\nAfter Effects 2019 用のコピー: %s",
-    "\nSalinan untuk After Effects 2019 tidak dibuat: %s": "\nAfter Effects 2019 用のコピーは作成していません: %s",
-    "Lihat [ERROR] di bagian RINCIAN.": "「詳細」の [ERROR] を見てください。",
-    "Salinan untuk After Effects 2019: %s (%d comp, %d layer, susunan sama dengan aslinya).":
-        "After Effects 2019 用のコピー: %s (%d コンポ、%d レイヤー、元と同じ構成)。",
-    "Salinan untuk After Effects 2019: %s, susunannya berbeda dari aslinya.":
-        "After Effects 2019 用のコピー: %s、構成が元と違います。",
-    "Diabaikan di After Effects 2019: %s": "After Effects 2019 で無視: %s",
-    "Salinan untuk After Effects 2019 tidak dibuat: %s": "After Effects 2019 用のコピーは作成していません: %s",
+    # --- 1.6.0 / 1.7.0: turunkan versi project (After Effects 2025 sampai 2019)
+    'Hasil: %s': '出力: %s',
+    'Versi project tidak terbaca.': 'プロジェクトのバージョンを読み取れません。',
+    'Ini bukan file project After Effects (.aep).': 'After Effects のプロジェクトファイル (.aep) ではありません。',
+    'Simpan dengan nama lain: file asli tidak boleh ditimpa.': '別の名前で保存してください: 元のファイルは上書きできません。',
+    'Memeriksa susunan comp dan layer...': 'コンポとレイヤーを確認中...',
+    'PERHATIAN: susunan hasil berbeda dari aslinya:': '警告: 結果の構成が元と違います:',
+    'File .aep rusak atau tidak lengkap.': '.aep ファイルが壊れているか不完全です。',
+    'Taper di %d stroke shape (fitur AE 2020): diabaikan, garis tampil rata.':
+        'シェイプの線 %d 本のテーパー (AE 2020 の機能): 無視され、線は均一な太さになります。',
+    'Wave di %d stroke shape (fitur AE 2020): diabaikan.': 'シェイプの線 %d 本の波形 (AE 2020 の機能): 無視されます。',
+    'Track matte dari layer yang tidak tepat di atasnya (fitur AE 2023) di %d layer: matte-nya dilepas, layer tampil tanpa matte. %s':
+        'すぐ上ではないレイヤーを使うトラックマット (AE 2023 の機能)、%d レイヤー: マットを外し、マットなしで表示されます。%s',
+    'Layer model 3D (fitur AE 2024), %d layer: jadi shape layer kosong, tidak terlihat. %s':
+        '3D モデルレイヤー (AE 2024 の機能)、%d レイヤー: 空のシェイプレイヤーになり、表示されません。%s',
+    'Layer parametric mesh (fitur AE 2026), %d layer: jadi shape layer kosong, tidak terlihat. %s':
+        'パラメトリックメッシュレイヤー (AE 2026 の機能)、%d レイヤー: 空のシェイプレイヤーになり、表示されません。%s',
+    'Environment light (fitur AE 2024), %d layer: jadi ambient light. %s':
+        '環境ライト (AE 2024 の機能)、%d レイヤー: アンビエントライトになります。%s',
+    'Renderer Advanced 3D (fitur AE 2024) di %d comp: diganti Classic 3D. %s':
+        'アドバンス 3D レンダラー (AE 2024 の機能)、%d コンポ: クラシック 3D に変更されます。%s',
+    ' (+%d lagi)': ' (ほか %d 件)',
+    'Daftar item berbeda (%d -> %d item).': 'アイテム一覧が違います (%d -> %d アイテム)。',
+    'Project ini dari After Effects %s, lebih baru dari yang didukung (sampai 2026).':
+        'このプロジェクトは After Effects %s のもので、対応範囲 (2026 まで) より新しいです。',
+    'Susunan sama dengan aslinya: %d comp, %d layer.': '元と同じ構成です: %d コンポ、%d レイヤー。',
+    '%s, layer %d': '%s、レイヤー %d',
+    'Comp hilang: %s': 'コンポがありません: %s',
+    'Project asli tidak bisa dibaca untuk dibandingkan: %s': '比較のために元のプロジェクトを読み込めません: %s',
+    'Hasil tidak bisa dibaca: %s': '結果を読み込めません: %s',
+    'Comp berbeda: %s': 'コンポが違います: %s',
+    '\n\nTampilkan file-nya?': '\n\nファイルを表示しますか?',
+    'Lihat [ERROR] di bagian RINCIAN.': '「詳細」の [ERROR] を見てください。',
+    '%d fitur diabaikan': '%d 個の機能を無視',
+    'susunan berbeda dari aslinya': '構成が元と違います',
+    'dilewati: %s': 'スキップ: %s',
+    'tulis juga <nama>_AE<tahun>.aep untuk After Effects versi lama (2019-2025)':
+        '古い After Effects (2019〜2025) 用の <名前>_AE<年>.aep も書き出す',
+    'salinan project yang bisa dibuka After Effects versi lama': '古い After Effects で開けるプロジェクトのコピーを作る',
+    'versi tujuan: 2025, 2024, 2023, 2022, 2021, 2020 atau 2019 (bawaan 2019)':
+        '変換先のバージョン: 2025、2024、2023、2022、2021、2020、2019 (既定 2019)',
+    'file hasil (bawaan: <nama>_AE<tahun>.aep di folder yang sama)':
+        '出力ファイル (既定: 同じフォルダーの <名前>_AE<年>.aep)',
+    'TAHUN': '年',
+    'Membuat salinan untuk After Effects %d...': 'After Effects %d 用のコピーを作成中...',
+    'Salinan AE %d: susunan berbeda dari aslinya (%s)': 'AE %d 用コピー: 元と構成が違います (%s)',
+    'Salinan AE %d gagal: %s': 'AE %d 用コピーに失敗しました: %s',
+    'Versi tujuan tidak dikenal: %s': '不明な変換先バージョン: %s',
+    'Project ini (After Effects %s) sudah bisa dibuka di After Effects %d.':
+        'このプロジェクト (After Effects %s) はそのまま After Effects %d で開けます。',
+    'Menurunkan ke After Effects %d...': 'After Effects %d 形式に変換中...',
+    'Diabaikan di After Effects %d:': 'After Effects %d で無視されるもの:',
+    'Simpan juga <nama>_AE%d.aep di folder hasil: salinan project yang bisa dibuka After Effects %d (versinya dipilih di samping tombol Turunkan versi). Susunan comp dan layer sama; fitur yang belum ada di versi itu diabaikan.':
+        '出力フォルダーに <名前>_AE%d.aep も保存します: After Effects %d で開けるプロジェクトのコピーです (バージョンは「バージョン変換」ボタンの横で選びます)。コンポとレイヤーの構成は同じで、そのバージョンにない機能は無視されます。',
+    'Simpan salinan project yang bisa dibuka After Effects versi lama di folder tujuan, tanpa perlu After Effects. Susunan comp dan layer sama; fitur yang belum ada di versi itu diabaikan.':
+        '古い After Effects で開けるプロジェクトのコピーを保存先フォルダーに作ります (After Effects は不要)。コンポとレイヤーの構成は同じで、そのバージョンにない機能は無視されます。',
+    'Versi After Effects tujuan untuk Turunkan versi dan opsi Salinan versi lama.':
+        '「バージョン変換」と古いバージョン用コピーのオプションで使う、変換先の After Effects のバージョン。',
+    'Salinan untuk After Effects %d tersimpan:\n%s\n\nDari After Effects %s.':
+        'After Effects %d 用のコピーを保存しました:\n%s\n\n元のバージョン: After Effects %s。',
+    'Turun versi selesai: %s\n\nFolder tujuan: %s': 'バージョン変換が完了しました: %s\n\n保存先フォルダー: %s',
+    'Turunkan versi': 'バージョン変換',
+    'Turunkan versi project...': 'プロジェクトを古いバージョン用に変換...',
+    'Diturunkan ke After Effects %d: %s -> %s': 'After Effects %d 用に変換しました: %s -> %s',
+    'Salinan untuk After Effects %d tersimpan: %s': 'After Effects %d 用のコピーを保存しました: %s',
+    'Turun versi selesai: %s': 'バージョン変換が完了しました: %s',
+    'Pilih project yang akan diturunkan ke After Effects %d': 'After Effects %d 用に変換するプロジェクトを選択',
+    'Simpan salinan untuk After Effects %d': 'After Effects %d 用のコピーを保存',
+    'Turunkan semua': 'すべて変換',
+    '%s sudah ada di folder tujuan. Timpa?': '%s は保存先フォルダーにすでにあります。上書きしますか?',
+    'Salinan untuk AE %d': 'AE %d 用のコピー',
+    '\nSalinan untuk After Effects %d: %s': '\nAfter Effects %d 用のコピー: %s',
+    '\nSalinan untuk After Effects %d tidak dibuat: %s': '\nAfter Effects %d 用のコピーは作成していません: %s',
+    'Diabaikan di After Effects %d: %s': 'After Effects %d で無視: %s',
+    'Salinan untuk After Effects %d: %s (%d comp, %d layer, susunan sama dengan aslinya).':
+        'After Effects %d 用のコピー: %s (%d コンポ、%d レイヤー、元と同じ構成)。',
+    'Salinan untuk After Effects %d: %s, susunannya berbeda dari aslinya.':
+        'After Effects %d 用のコピー: %s、構成が元と違います。',
+    'Salinan untuk After Effects %d tidak dibuat: %s': 'After Effects %d 用のコピーは作成していません: %s',
+    '%d PSD disalin untuk AE lama': '古い AE 用に PSD を %d 個コピー',
+    '%d PSD tidak ditemukan': 'PSD が %d 個見つかりません',
+    'PSD dari Photoshop versi baru berisi info compositor yang tidak terbaca After Effects %d. %d file disalin tanpa info itu (layer dan gambarnya sama) ke folder %s, dan project ini memakai salinan tersebut.':
+        '新しい Photoshop で保存した PSD には After Effects %d が読めないコンポジター情報が含まれます。%d 個のファイルをその情報なしで (レイヤーと画像は同じ) フォルダー %s にコピーし、このプロジェクトはそのコピーを使います。',
+    'PSD tidak ditemukan, jadi tidak bisa disalin untuk After Effects %d (%d): %s. PSD yang disimpan Photoshop versi baru tidak bisa dibuka After Effects %d.':
+        'PSD が見つからないため、After Effects %d 用にコピーできませんでした (%d): %s。新しい Photoshop で保存した PSD は After Effects %d では開けません。',
+    'PSD tidak bisa diperiksa (%d): %s': 'PSD を確認できませんでした (%d): %s',
+    'Menyalin PSD untuk After Effects %d (%d/%d): %s': 'After Effects %d 用に PSD をコピー中 (%d/%d): %s',
 }
